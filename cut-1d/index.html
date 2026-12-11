@@ -1,0 +1,5900 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Раскрой погонажных материалов</title>
+  <style>
+/* === src\styles\main.css === */
+:root {
+  --navy: #1F3864;
+  --navy-dark: #16294A;
+  --steel: #2F5597;
+  --steel-light: #EBF1F9;
+  --bg: #F4F6F9;
+  --surface: #FFFFFF;
+  --border: #D6DFE9;
+  --text: #1E293B;
+  --text-muted: #526277;
+  --success: #15803D;
+  --success-bg: #DCFCE7;
+  --warning: #B45309;
+  --warning-bg: #FEF3C7;
+  --danger: #B91C1C;
+  --danger-bg: #FEE2E2;
+  --info: #1D4ED8;
+  --info-bg: #DBEAFE;
+  --radius: 8px;
+  --shadow: 0 2px 8px rgba(31, 56, 100, 0.06);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+  font-size: 14px;
+}
+
+/* Шапка с встроенными вкладками */
+.app-header {
+  background: linear-gradient(135deg, var(--navy) 0%, var(--steel) 100%);
+  color: #FFFFFF;
+  padding: 10px 20px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14);
+  position: sticky;
+  top: 0;
+  z-index: 25;
+}
+
+.app-header-inner {
+  max-width: 1680px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.app-header-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.app-brand h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+/* Вкладки в заголовке */
+.header-tabs {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  padding: 3px;
+  border-radius: 8px;
+  gap: 4px;
+}
+
+.tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.84);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tab-btn:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.tab-btn.active {
+  color: var(--navy);
+  background: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+}
+
+/* Двухколоночная рабочая область */
+.app-workspace {
+  max-width: 1680px;
+  margin: 14px auto 32px;
+  padding: 0 20px;
+  display: grid;
+  grid-template-columns: 430px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.panel-left {
+  position: sticky;
+  top: 66px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel-right {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Карточки */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px 18px;
+}
+
+.card-compact {
+  padding: 14px 16px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.title-with-help {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* Подсказка-знак вопроса */
+.help-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--steel-light);
+  border: 1px solid #B6C6DF;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: help;
+  user-select: none;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.help-tip:hover,
+.help-tip:focus {
+  outline: none;
+  background: var(--steel);
+  color: #FFFFFF;
+  border-color: var(--steel);
+}
+
+.help-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 280px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #0F172A;
+  color: #F8FAFC;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.14s ease;
+  z-index: 60;
+}
+
+.help-tip:hover::after,
+.help-tip:focus::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+.panel-left .help-tip::after {
+  left: 0;
+  transform: none;
+}
+
+/* Переключатель профиля (Штанга / Брус) */
+.profile-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.profile-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  background: #F8FAFC;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  transition: all 0.15s ease;
+}
+
+.profile-option:hover {
+  border-color: var(--steel);
+  background: var(--steel-light);
+}
+
+.profile-option.active {
+  border-color: var(--steel);
+  background: var(--steel-light);
+  color: var(--navy);
+  box-shadow: inset 0 0 0 1px var(--steel);
+}
+
+.profile-option input[type="radio"] {
+  accent-color: var(--steel);
+  margin: 0;
+}
+
+.profile-option small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Индикатор асинхронного расчёта */
+.calc-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.calc-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid var(--steel-light);
+  border-top-color: var(--steel);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Сетка параметров хлыста (компактная 2x2 в левой панели) */
+.params-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Блок резов под углом и тумблеры (ползунки) */
+.angle-controls-box {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+}
+
+.toggle-switch {
+  position: relative;
+  display: inline-block;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: #CBD5E1;
+  border-radius: 999px;
+  transition: background 0.18s ease;
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 3px;
+  top: 3px;
+  background: #FFFFFF;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--steel);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(18px);
+}
+
+.toggle-switch input:focus-visible + .toggle-slider {
+  box-shadow: 0 0 0 3px rgba(47, 85, 151, 0.25);
+}
+
+.angle-subgrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: end;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.valet-toggle-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  min-height: 33px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.input,
+.select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--text);
+  background: #FFFFFF;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.input:focus,
+.select:focus {
+  outline: none;
+  border-color: var(--steel);
+  box-shadow: 0 0 0 3px rgba(47, 85, 151, 0.15);
+}
+
+.input.input-error {
+  border-color: var(--danger);
+  background: #FFF5F5;
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.14);
+}
+
+.input-sm {
+  padding: 6px 8px;
+  font-size: 13.5px;
+}
+
+/* Переключатель режимов */
+.mode-switcher {
+  display: inline-flex;
+  background: #EDF2F7;
+  padding: 4px;
+  border-radius: 8px;
+  gap: 4px;
+}
+
+.mode-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  padding: 7px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mode-btn.active {
+  background: var(--navy);
+  color: #FFFFFF;
+  box-shadow: 0 1px 4px rgba(31, 56, 100, 0.2);
+}
+
+/* Кнопки */
+.btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--steel);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background: var(--navy);
+}
+
+.btn-secondary {
+  background: #FFFFFF;
+  color: var(--navy);
+  border-color: #CBD5E1;
+}
+
+.btn-secondary:hover {
+  background: var(--steel-light);
+  border-color: var(--steel);
+}
+
+.btn-ghost-light {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.btn-ghost-light:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.btn-danger-icon {
+  background: transparent;
+  color: #94A3B8;
+  border: 1px solid transparent;
+  padding: 5px 8px;
+  font-size: 15px;
+}
+
+.btn-danger-icon:hover {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Диапазон подбора комплектов */
+.range-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-top: 12px;
+}
+
+.range-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.range-manual-input {
+  width: 78px;
+}
+
+/* Баннер ошибок валидации */
+.error-banner {
+  background: var(--danger-bg);
+  border: 1px solid #FCA5A5;
+  color: #7F1D1D;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 13.5px;
+}
+
+.error-banner strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.error-banner ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+/* Сводка сторон фасада */
+.facade-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--steel-light);
+  color: var(--navy);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Таблицы */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 9px 11px;
+  border-bottom: 1px solid #E2E8F0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table thead th {
+  background: var(--navy);
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.data-table tbody tr:nth-child(even) {
+  background: #F8FAFC;
+}
+
+.data-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table.input-table {
+  table-layout: fixed;
+}
+
+.data-table.input-table thead th {
+  background: #EDF2F7;
+  color: var(--navy);
+  border-bottom: 2px solid var(--border);
+  padding: 6px 4px;
+  font-size: 12px;
+}
+
+.data-table.input-table tbody td {
+  padding: 4px 3px;
+}
+
+.data-table.input-table tbody tr:nth-child(even) {
+  background: #FFFFFF;
+}
+
+.data-table.input-table .input-sm {
+  padding: 5px 5px;
+  font-size: 13px;
+}
+
+.data-table.input-table .btn-danger-icon {
+  padding: 3px 4px;
+  font-size: 13px;
+  min-width: 22px;
+}
+
+.data-table.input-table input[type="number"] {
+  -moz-appearance: textfield;
+  text-align: center;
+}
+
+.data-table.input-table input[type="number"]::-webkit-inner-spin-button,
+.data-table.input-table input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.batch-row {
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.batch-row:hover {
+  background: var(--steel-light) !important;
+}
+
+.batch-row.row-global-optimum {
+  background: #ECFDF5 !important;
+}
+
+.batch-row.row-global-optimum:hover {
+  background: #D1FAE5 !important;
+}
+
+.batch-row.row-local-optimum {
+  background: #EFF6FF !important;
+}
+
+.batch-row.row-local-optimum:hover {
+  background: #DBEAFE !important;
+}
+
+.coords-cell {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+  color: var(--navy);
+  white-space: normal;
+  min-width: 180px;
+}
+
+/* Бейджи */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge-primary {
+  background: var(--steel-light);
+  color: var(--navy);
+}
+
+.badge-success {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.badge-danger {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.badge-info {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.badge-neutral {
+  background: #E2E8F0;
+  color: #334155;
+}
+
+/* KPI сетка */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+}
+
+.kpi-card {
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--steel);
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+
+.kpi-card.kpi-good {
+  border-left-color: var(--success);
+}
+
+.kpi-card.kpi-warn {
+  border-left-color: #D97706;
+}
+
+.kpi-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.kpi-value {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Двухколоночный блок (комплектность + сложность) */
+.detail-two-col {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 16px;
+}
+
+.complexity-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.complexity-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.complexity-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.complexity-stat {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.complexity-stat span {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.complexity-stat strong {
+  font-size: 16px;
+  color: var(--navy);
+}
+
+/* SVG визуализация */
+.svg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 14px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+}
+
+.svg-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.svg-legend-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid #1F3864;
+  display: inline-block;
+}
+
+.swatch-kerf {
+  background: #0F172A;
+  width: 6px;
+  border-color: #0F172A;
+}
+
+.swatch-trim {
+  background: repeating-linear-gradient(-45deg, #E2E8F0, #E2E8F0 3px, #64748B 3px, #64748B 4px);
+  border-color: #64748B;
+}
+
+.swatch-business {
+  background: repeating-linear-gradient(45deg, #DCFCE7, #DCFCE7 3px, #16A34A 3px, #16A34A 5px);
+  border-color: #15803D;
+}
+
+.swatch-waste {
+  background: repeating-linear-gradient(45deg, #FEE2E2, #FEE2E2 3px, #DC2626 3px, #DC2626 5px);
+  border-color: #B91C1C;
+}
+
+.svg-patterns-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.svg-pattern-card {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+
+.svg-pattern-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 14px;
+  background: #F8FAFC;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.svg-pattern-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.svg-pattern-comp {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.svg-pattern-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.svg-canvas-wrap {
+  padding: 10px 12px 6px;
+  overflow-x: auto;
+}
+
+.cutting-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 640px;
+}
+
+/* Сворачиваемая ведомость */
+details.collapsible-block > summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--navy);
+  padding: 6px 0;
+  user-select: none;
+}
+
+.bar-done-row {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+/* Модальное окно вставки из Excel */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.modal-backdrop.hidden {
+  display: none;
+}
+
+.modal-dialog {
+  background: #FFFFFF;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 540px;
+  padding: 20px;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+}
+
+.modal-dialog h3 {
+  margin: 0 0 6px;
+  color: var(--navy);
+}
+
+.modal-dialog p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.modal-textarea {
+  width: 100%;
+  min-height: 150px;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  padding: 10px;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Скрытый в обычном режиме контейнер печатного отчёта */
+#print-report-root {
+  display: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media (max-width: 1100px) {
+  .app-workspace {
+    grid-template-columns: 1fr;
+  }
+  .panel-left {
+    position: static;
+  }
+  .detail-two-col {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-workspace,
+  .tabs-inner {
+    padding: 0 12px;
+  }
+  .params-grid,
+  .profile-switch {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* === src\styles\print.css === */
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    font-size: 11px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print,
+  .app-header,
+  .tabs-bar,
+  .app-main,
+  .app-workspace,
+  .modal-backdrop {
+    display: none !important;
+  }
+
+  #print-report-root {
+    display: block !important;
+    width: 100% !important;
+  }
+
+  .print-report {
+    width: 100%;
+  }
+
+  .print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #1F3864;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+    gap: 12px;
+  }
+
+  .print-header h1 {
+    margin: 0;
+    font-size: 16px;
+    color: #1F3864;
+  }
+
+  .print-subtitle {
+    margin: 2px 0 0;
+    font-size: 11.5px;
+    color: #475569;
+  }
+
+  .print-meta {
+    text-align: right;
+    font-size: 10.5px;
+    color: #334155;
+    line-height: 1.5;
+  }
+
+  .print-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .print-kpi-card {
+    border: 1px solid #CBD5E1;
+    border-left: 3px solid #2F5597;
+    border-radius: 4px;
+    padding: 6px 8px;
+    background: #F8FAFC;
+  }
+
+  .print-kpi-card span {
+    display: block;
+    font-size: 9px;
+    text-transform: uppercase;
+    color: #475569;
+  }
+
+  .print-kpi-card strong {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: #1F3864;
+  }
+
+  .print-section {
+    margin-bottom: 12px;
+  }
+
+  .print-section h2 {
+    margin: 0 0 6px;
+    font-size: 12.5px;
+    color: #1F3864;
+    border-bottom: 1px solid #CBD5E1;
+    padding-bottom: 3px;
+  }
+
+  .print-two-col {
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 12px;
+  }
+
+  .print-complexity-box {
+    border: 1px solid #CBD5E1;
+    border-radius: 4px;
+    padding: 8px 10px;
+    background: #F8FAFC;
+  }
+
+  .print-complexity-box p {
+    margin: 6px 0 0;
+    font-size: 11px;
+  }
+
+  .compact-table th,
+  .compact-table td {
+    padding: 4px 6px !important;
+    font-size: 10px !important;
+  }
+
+  .svg-legend {
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    font-size: 10px;
+    gap: 8px;
+  }
+
+  .svg-pattern-card {
+    margin-bottom: 8px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .svg-pattern-header {
+    padding: 5px 10px;
+    font-size: 10.5px;
+  }
+
+  .svg-canvas-wrap {
+    padding: 4px 6px;
+    overflow: visible !important;
+  }
+
+  .cutting-svg {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  .break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-checkbox-cell {
+    font-size: 13px !important;
+  }
+}
+  </style>
+</head>
+<body>
+  <header class="app-header no-print">
+    <div class="app-header-inner">
+      <div class="app-header-left">
+        <div class="app-brand">
+          <h1>Раскрой погонажных материалов</h1>
+        </div>
+        <nav class="header-tabs" id="tabs-nav" aria-label="Типы изделий"></nav>
+      </div>
+      <button type="button" class="btn btn-ghost-light" id="btn-reset-defaults">Сбросить данные</button>
+    </div>
+  </header>
+
+  <main class="app-workspace no-print">
+    <aside class="panel-left" id="left-panel">
+      <section class="card card-compact" id="params-section"></section>
+      <section class="card card-compact" id="input-section"></section>
+      <div class="error-banner hidden" id="validation-banner" role="alert"></div>
+    </aside>
+    <section class="panel-right" id="results-section"></section>
+  </main>
+
+  <div id="print-report-root" aria-hidden="true"></div>
+
+  <div class="modal-backdrop hidden no-print" id="excel-paste-modal" role="dialog" aria-modal="true" aria-labelledby="excel-paste-title">
+    <div class="modal-dialog">
+      <h3 id="excel-paste-title">Вставка списка деталей из Excel</h3>
+      <p>Вставьте строки формата <code>Длина [Tab / пробел / ;] Кол-во [Примечание]</code>. Пустые строки и заголовки игнорируются автоматически.</p>
+      <textarea id="excel-paste-textarea" class="modal-textarea" placeholder="864	12	Шкаф 900&#10;564	8	Шкаф 600&#10;414;4;Секция 450"></textarea>
+      <p id="excel-paste-msg" style="color:var(--danger);font-weight:600;margin-top:6px;min-height:18px;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="excel-paste-cancel">Отмена</button>
+        <button type="button" class="btn btn-primary" id="excel-paste-apply">Загрузить список</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+(() => {
+  'use strict';
+
+  // === src/js/config.js ===
+/**
+ * Конфигурация вкладок, палитра цветов деталей и валидация ввода.
+ */
+
+const STORAGE_KEY = 'cutting_service_state_v7';
+const MIN_CUT_ANGLE = 15;
+const MAX_CUT_ANGLE = 165;
+
+function calcBevelProjection(profileHeight, angleDeg) {
+  if (!Number.isFinite(profileHeight) || profileHeight <= 0) return 0;
+  if (!Number.isFinite(angleDeg) || Math.abs(angleDeg - 90) < 1e-9) return 0;
+  const rad = (Math.abs(90 - angleDeg) * Math.PI) / 180;
+  return profileHeight * Math.tan(rad);
+}
+
+function makePartSpecKey(length, angleLeft = 90, angleRight = 90, angledCuts = false) {
+  if (!angledCuts) return String(length);
+  return `${length}|${angleLeft}|${angleRight}`;
+}
+
+const PART_COLOR_PALETTE = [
+  { fill: '#2F5597', text: '#FFFFFF', border: '#1F3864' },
+  { fill: '#2E8B57', text: '#FFFFFF', border: '#1D5E3A' },
+  { fill: '#D97706', text: '#FFFFFF', border: '#92400E' },
+  { fill: '#7C3AED', text: '#FFFFFF', border: '#5B21B6' },
+  { fill: '#0891B2', text: '#FFFFFF', border: '#155E75' },
+  { fill: '#DC2626', text: '#FFFFFF', border: '#991B1B' },
+  { fill: '#4F46E5', text: '#FFFFFF', border: '#3730A3' },
+  { fill: '#0D9488', text: '#FFFFFF', border: '#115E59' },
+  { fill: '#CA8A04', text: '#FFFFFF', border: '#854D0E' },
+  { fill: '#BE185D', text: '#FFFFFF', border: '#831843' },
+  { fill: '#475569', text: '#FFFFFF', border: '#1E293B' },
+  { fill: '#65A30D', text: '#FFFFFF', border: '#3F6212' }
+];
+
+function getPartColor(index) {
+  return PART_COLOR_PALETTE[index % PART_COLOR_PALETTE.length];
+}
+
+const TAB_PRESETS = {
+  oval_rod: {
+    id: 'oval_rod',
+    title: 'Штанга овальная',
+    shortTitle: 'Штанга овальная',
+    unitLabel: 'Деталей',
+    supportsModes: true,
+    defaultMode: 'custom',
+    params: {
+      stockLength: 3000,
+      kerf: 4,
+      trim: 0,
+      businessRemnantThreshold: 400
+    },
+    rangeMode: 'auto',
+    manualMaxSets: 25,
+    customItems: [
+      { length: 763, qty: 12, note: '' }
+    ],
+    batchItems: [
+      { length: 763, qty: 1, note: '' }
+    ]
+  },
+  connecting_bar: {
+    id: 'connecting_bar',
+    title: 'Брус соединительный',
+    shortTitle: 'Брус соединительный',
+    unitLabel: 'Деталей',
+    supportsModes: true,
+    defaultMode: 'custom',
+    params: {
+      stockLength: 2000,
+      kerf: 4,
+      trim: 0,
+      businessRemnantThreshold: 400
+    },
+    rangeMode: 'auto',
+    manualMaxSets: 25,
+    customItems: [
+      { length: 767, qty: 12, note: '' }
+    ],
+    batchItems: [
+      { length: 767, qty: 1, note: '' }
+    ]
+  },
+  frame_facade: {
+    id: 'frame_facade',
+    title: 'Рамочный фасад',
+    shortTitle: 'Рамочный фасад',
+    unitLabel: 'Створок',
+    supportsModes: true,
+    defaultMode: 'facade_batch',
+    params: {
+      stockLength: 2800,
+      kerf: 4,
+      trim: 20,
+      businessRemnantThreshold: 400,
+      angledCuts: false,
+      profileHeight: 55,
+      nestValet: false
+    },
+    rangeMode: 'auto',
+    manualMaxSets: 25,
+    customItems: [
+      { length: 597, qty: 6, angleLeft: 45, angleRight: 45, note: '' },
+      { length: 356, qty: 6, angleLeft: 45, angleRight: 45, note: '' }
+    ],
+    facades: [
+      { height: 597, width: 356, qty: 3, angleLeft: 45, angleRight: 45, note: 'Основной фасад' }
+    ]
+  }
+};
+
+function createDefaultState() {
+  return {
+    activeTab: 'linear_profile',
+    activeLinearProfile: 'oval_rod',
+    tabs: JSON.parse(JSON.stringify(TAB_PRESETS))
+  };
+}
+
+/**
+ * Преобразование списка фасадов в суммарную потребность по длинам сторон.
+ * Каждый фасад даёт 2 x Высота и 2 x Ширина.
+ */
+function expandFacadesToParts(facades, angledCuts = false) {
+  const byKey = new Map();
+
+  for (const facade of facades) {
+    const h = Number(facade.height);
+    const w = Number(facade.width);
+    const q = Number(facade.qty);
+    const aL = angledCuts ? Number(facade.angleLeft ?? 45) : 90;
+    const aR = angledCuts ? Number(facade.angleRight ?? 45) : 90;
+    const note = (facade.note || '').trim();
+
+    if (!(h > 0) || !(w > 0) || !(q >= 1)) continue;
+
+    const addSide = (len, count, sideLabel) => {
+      const key = makePartSpecKey(len, aL, aR, angledCuts);
+      if (!byKey.has(key)) {
+        byKey.set(key, {
+          key,
+          length: len,
+          qty: 0,
+          angleLeft: aL,
+          angleRight: aR,
+          notes: new Set()
+        });
+      }
+      const entry = byKey.get(key);
+      entry.qty += count;
+      if (note) {
+        entry.notes.add(`${note} (${sideLabel})`);
+      } else {
+        entry.notes.add(`${h}×${w} (${sideLabel})`);
+      }
+    };
+
+    if (h === w) {
+      addSide(h, q * 4, 'сторона');
+    } else {
+      addSide(h, q * 2, 'выс.');
+      addSide(w, q * 2, 'шир.');
+    }
+  }
+
+  return Array.from(byKey.values())
+    .map((item) => ({
+      key: item.key,
+      length: item.length,
+      qty: item.qty,
+      angleLeft: item.angleLeft,
+      angleRight: item.angleRight,
+      note: Array.from(item.notes).join(', ')
+    }))
+    .sort((a, b) => b.length - a.length || a.angleLeft - b.angleLeft || a.angleRight - b.angleRight);
+}
+
+/**
+ * Суммирование одинаковых деталей (с учётом углов при включённых резах под углом).
+ */
+function aggregatePartItems(items, angledCuts = false) {
+  const byKey = new Map();
+
+  for (const item of items) {
+    const len = Number(item.length);
+    const qty = Number(item.qty);
+    const angleLeft = angledCuts ? Number(item.angleLeft ?? 90) : 90;
+    const angleRight = angledCuts ? Number(item.angleRight ?? 90) : 90;
+    const note = (item.note || '').trim();
+
+    if (!(len > 0) || !(qty >= 1)) continue;
+
+    const key = makePartSpecKey(len, angleLeft, angleRight, angledCuts);
+    if (!byKey.has(key)) {
+      byKey.set(key, {
+        key,
+        length: len,
+        angleLeft,
+        angleRight,
+        qty: 0,
+        notes: new Set()
+      });
+    }
+    const entry = byKey.get(key);
+    entry.qty += qty;
+    if (note) entry.notes.add(note);
+  }
+
+  return Array.from(byKey.values())
+    .map((item) => ({
+      key: item.key,
+      length: item.length,
+      angleLeft: item.angleLeft,
+      angleRight: item.angleRight,
+      qty: item.qty,
+      note: Array.from(item.notes).join(', ')
+    }))
+    .sort((a, b) => b.length - a.length || a.angleLeft - b.angleLeft || a.angleRight - b.angleRight);
+}
+
+/**
+ * Валидация общих параметров раскроя.
+ */
+function validateCuttingParams(params) {
+  const errors = [];
+  const stockLength = Number(params?.stockLength);
+  const kerf = Number(params?.kerf);
+  const trim = Number(params?.trim);
+  const businessRemnantThreshold = Number(params?.businessRemnantThreshold);
+  const angledCuts = Boolean(params?.angledCuts);
+  const profileHeight = Number(params?.profileHeight);
+
+  if (!Number.isFinite(stockLength) || stockLength <= 0) {
+    errors.push({ field: 'stockLength', message: 'Длина хлыста должна быть больше 0 мм.' });
+  }
+  if (!Number.isFinite(kerf) || kerf < 0) {
+    errors.push({ field: 'kerf', message: 'Ширина пропила не может быть отрицательной.' });
+  }
+  if (!Number.isFinite(trim) || trim < 0) {
+    errors.push({ field: 'trim', message: 'Торцовка не может быть отрицательной.' });
+  }
+  if (!Number.isFinite(businessRemnantThreshold) || businessRemnantThreshold < 0) {
+    errors.push({ field: 'businessRemnantThreshold', message: 'Порог делового остатка не может быть отрицательным.' });
+  }
+  if (angledCuts && (!Number.isFinite(profileHeight) || profileHeight <= 0)) {
+    errors.push({ field: 'profileHeight', message: 'Высота профиля должна быть больше 0 мм.' });
+  }
+
+  const usableLength = stockLength - trim;
+  if (Number.isFinite(stockLength) && Number.isFinite(trim) && stockLength > 0 && trim >= 0 && usableLength <= 0) {
+    errors.push({
+      field: 'trim',
+      message: `Рабочая длина хлыста (L_хлыста - торцовка = ${usableLength} мм) должна быть больше 0 мм.`
+    });
+  }
+
+  return {
+    valid: errors.length === 0,
+    usableLength,
+    errors
+  };
+}
+
+/**
+ * Валидация списка деталей (режимы обычного раскроя и подбора комплектов).
+ */
+function validatePartItems(items, usableLength, params = {}) {
+  const errors = [];
+  if (!Array.isArray(items) || items.length === 0) {
+    errors.push({ index: -1, field: 'list', message: 'Добавьте хотя бы одну деталь для расчёта.' });
+    return { valid: false, errors };
+  }
+
+  const angledCuts = Boolean(params?.angledCuts);
+  const profileHeight = Number(params?.profileHeight);
+
+  items.forEach((item, index) => {
+    const len = Number(item?.length);
+    const qty = Number(item?.qty);
+
+    if (!Number.isFinite(len) || len <= 0) {
+      errors.push({
+        index,
+        field: 'length',
+        message: `Строка ${index + 1}: длина детали должна быть больше 0 мм.`
+      });
+    } else if (Number.isFinite(usableLength) && usableLength > 0 && len > usableLength) {
+      errors.push({
+        index,
+        field: 'length',
+        message: `Строка ${index + 1}: длина детали (${len} мм) превышает рабочую длину хлыста (${usableLength} мм).`
+      });
+    }
+
+    if (!Number.isFinite(qty) || !Number.isInteger(qty) || qty < 1) {
+      errors.push({
+        index,
+        field: 'qty',
+        message: `Строка ${index + 1}: количество должно быть целым числом >= 1.`
+      });
+    }
+
+    if (angledCuts) {
+      const aL = Number(item?.angleLeft ?? 90);
+      const aR = Number(item?.angleRight ?? 90);
+
+      if (!Number.isFinite(aL) || aL < MIN_CUT_ANGLE || aL > MAX_CUT_ANGLE) {
+        errors.push({
+          index,
+          field: 'angleLeft',
+          message: `Строка ${index + 1}: левый угол должен быть от ${MIN_CUT_ANGLE}° до ${MAX_CUT_ANGLE}°.`
+        });
+      }
+      if (!Number.isFinite(aR) || aR < MIN_CUT_ANGLE || aR > MAX_CUT_ANGLE) {
+        errors.push({
+          index,
+          field: 'angleRight',
+          message: `Строка ${index + 1}: правый угол должен быть от ${MIN_CUT_ANGLE}° до ${MAX_CUT_ANGLE}°.`
+        });
+      }
+
+      if (
+        Number.isFinite(len) && len > 0 &&
+        Number.isFinite(profileHeight) && profileHeight > 0 &&
+        Number.isFinite(aL) && aL >= MIN_CUT_ANGLE && aL <= MAX_CUT_ANGLE &&
+        Number.isFinite(aR) && aR >= MIN_CUT_ANGLE && aR <= MAX_CUT_ANGLE
+      ) {
+        const dL = calcBevelProjection(profileHeight, aL);
+        const dR = calcBevelProjection(profileHeight, aR);
+        const topStart = aL <= 90 ? dL : 0;
+        const botStart = aL > 90 ? dL : 0;
+        const topEnd = aR <= 90 ? len - dR : len;
+        const botEnd = aR > 90 ? len - dR : len;
+        if (topEnd < topStart - 1e-6 || botEnd < botStart - 1e-6) {
+          errors.push({
+            index,
+            field: 'length',
+            message: `Строка ${index + 1}: при высоте профиля ${profileHeight} мм и углах ${aL}°/${aR}° скосы пересекаются (длина ${len} мм слишком мала).`
+          });
+        }
+      }
+    }
+  });
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
+/**
+ * Валидация списка фасадов (вкладка «Рамочный фасад»).
+ */
+function validateFacadeItems(facades, usableLength, params = {}) {
+  const errors = [];
+  if (!Array.isArray(facades) || facades.length === 0) {
+    errors.push({ index: -1, field: 'list', message: 'Добавьте хотя бы один фасад для расчёта.' });
+    return { valid: false, errors };
+  }
+
+  const angledCuts = Boolean(params?.angledCuts);
+  const profileHeight = Number(params?.profileHeight);
+
+  facades.forEach((facade, index) => {
+    const h = Number(facade?.height);
+    const w = Number(facade?.width);
+    const q = Number(facade?.qty);
+
+    if (!Number.isFinite(h) || h <= 0) {
+      errors.push({
+        index,
+        field: 'height',
+        message: `Фасад ${index + 1}: высота должна быть больше 0 мм.`
+      });
+    } else if (Number.isFinite(usableLength) && usableLength > 0 && h > usableLength) {
+      errors.push({
+        index,
+        field: 'height',
+        message: `Фасад ${index + 1}: высота (${h} мм) превышает рабочую длину хлыста (${usableLength} мм).`
+      });
+    }
+
+    if (!Number.isFinite(w) || w <= 0) {
+      errors.push({
+        index,
+        field: 'width',
+        message: `Фасад ${index + 1}: ширина должна быть больше 0 мм.`
+      });
+    } else if (Number.isFinite(usableLength) && usableLength > 0 && w > usableLength) {
+      errors.push({
+        index,
+        field: 'width',
+        message: `Фасад ${index + 1}: ширина (${w} мм) превышает рабочую длину хлыста (${usableLength} мм).`
+      });
+    }
+
+    if (!Number.isFinite(q) || !Number.isInteger(q) || q < 1) {
+      errors.push({
+        index,
+        field: 'qty',
+        message: `Фасад ${index + 1}: количество фасадов должно быть целым числом >= 1.`
+      });
+    }
+
+    if (angledCuts) {
+      const aL = Number(facade?.angleLeft ?? 45);
+      const aR = Number(facade?.angleRight ?? 45);
+
+      if (!Number.isFinite(aL) || aL < MIN_CUT_ANGLE || aL > MAX_CUT_ANGLE) {
+        errors.push({
+          index,
+          field: 'angleLeft',
+          message: `Фасад ${index + 1}: левый угол должен быть от ${MIN_CUT_ANGLE}° до ${MAX_CUT_ANGLE}°.`
+        });
+      }
+      if (!Number.isFinite(aR) || aR < MIN_CUT_ANGLE || aR > MAX_CUT_ANGLE) {
+        errors.push({
+          index,
+          field: 'angleRight',
+          message: `Фасад ${index + 1}: правый угол должен быть от ${MIN_CUT_ANGLE}° до ${MAX_CUT_ANGLE}°.`
+        });
+      }
+
+      if (
+        Number.isFinite(profileHeight) && profileHeight > 0 &&
+        Number.isFinite(aL) && aL >= MIN_CUT_ANGLE && aL <= MAX_CUT_ANGLE &&
+        Number.isFinite(aR) && aR >= MIN_CUT_ANGLE && aR <= MAX_CUT_ANGLE
+      ) {
+        const dL = calcBevelProjection(profileHeight, aL);
+        const dR = calcBevelProjection(profileHeight, aR);
+        const checkSide = (sideLen, fieldName, sideName) => {
+          if (!Number.isFinite(sideLen) || sideLen <= 0) return;
+          const topStart = aL <= 90 ? dL : 0;
+          const botStart = aL > 90 ? dL : 0;
+          const topEnd = aR <= 90 ? sideLen - dR : sideLen;
+          const botEnd = aR > 90 ? sideLen - dR : sideLen;
+          if (topEnd < topStart - 1e-6 || botEnd < botStart - 1e-6) {
+            errors.push({
+              index,
+              field: fieldName,
+              message: `Фасад ${index + 1}: ${sideName} (${sideLen} мм) слишком мала для высоты профиля ${profileHeight} мм и углов ${aL}°/${aR}°.`
+            });
+          }
+        };
+        checkSide(h, 'height', 'высота');
+        checkSide(w, 'width', 'ширина');
+      }
+    }
+  });
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
+/**
+ * Парсинг списка деталей из буфера обмена (Excel / TSV / CSV / пробелы).
+ * Игнорирует пустые строки и строки-заголовки.
+ */
+function parseClipboardParts(text) {
+  if (!text || typeof text !== 'string') return [];
+
+  const lines = text.split(/\r?\n/);
+  const result = [];
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Разделители: табуляция, точка с запятой, или один/несколько пробелов
+    const tokens = line.includes('\t')
+      ? line.split('\t').map((s) => s.trim())
+      : line.includes(';')
+        ? line.split(';').map((s) => s.trim())
+        : line.split(/\s+/);
+
+    if (tokens.length < 2) continue;
+
+    const lengthVal = Number(tokens[0].replace(',', '.').replace(/[^\d.-]/g, ''));
+    const qtyVal = Number(tokens[1].replace(',', '.').replace(/[^\d.-]/g, ''));
+
+    // Игнорируем заголовки и нечисловые строки
+    if (!Number.isFinite(lengthVal) || lengthVal <= 0) continue;
+    if (!Number.isFinite(qtyVal) || !Number.isInteger(qtyVal) || qtyVal < 1) continue;
+
+    const note = tokens.slice(2).join(' ').trim();
+    result.push({
+      length: lengthVal,
+      qty: qtyVal,
+      note
+    });
+  }
+
+  return result;
+}
+
+  // === src/js/cuttingEngine.js ===
+/**
+ * Математическое ядро оптимального 1D-раскроя погонажных изделий.
+ * Поддерживает:
+ *  - точный поиск (ветви и границы) для 1-2 уникальных длин с защитой по итерациям и времени;
+ *  - гибридный решатель (плотные комбинации + BFD/FFD + локальное уплотнение) для 3+ длин и fallback;
+ *  - обязательное снятие излишков с концентрацией остатка;
+ *  - строгие формулы КИМ / отходности / делового остатка / координат резов.
+ */
+
+const EPS = 1e-9;
+const PATTERN_LETTERS = [
+  'А', 'Б', 'В', 'Г', 'Д', 'Е', 'Ж', 'З', 'И', 'К', 'Л', 'М',
+  'Н', 'П', 'Р', 'С', 'Т', 'У', 'Ф', 'Х', 'Ц', 'Ч', 'Ш', 'Щ', 'Э', 'Ю', 'Я'
+];
+
+function roundNum(val, decimals = 4) {
+  const factor = 10 ** decimals;
+  return Math.round((val + Number.EPSILON) * factor) / factor;
+}
+
+function getPatternCode(index) {
+  if (index < PATTERN_LETTERS.length) {
+    return `Схема ${PATTERN_LETTERS[index]}`;
+  }
+  const letter = PATTERN_LETTERS[index % PATTERN_LETTERS.length];
+  const suffix = Math.floor(index / PATTERN_LETTERS.length);
+  return `Схема ${letter}${suffix}`;
+}
+
+/**
+ * Проверяет, помещается ли набор из count деталей суммарной длиной sumLength на рабочий хлыст.
+ * Правило пропила:
+ *  - если U + (n - 1) * k == L_раб -> детали ложатся вплотную (n - 1 пропилов, хвост = 0);
+ *  - иначе требуется отсекающий рез (n пропилов): U + n * k <= L_раб.
+ */
+function canFitParts(sumLength, count, usableLength, kerf) {
+  if (count <= 0) return true;
+  const flushLen = sumLength + (count - 1) * kerf;
+  if (Math.abs(flushLen - usableLength) <= EPS) {
+    return true;
+  }
+  return sumLength + count * kerf <= usableLength + EPS;
+}
+
+/**
+ * Расчёт метрик одного хлыста и накопительных координат резов от торца (0..L_хлыста).
+ */
+function calculateBarMetrics(parts, stockLength, kerf, trim, businessRemnantThreshold) {
+  const sortedParts = [...parts].sort((a, b) => b - a);
+  const usableLength = roundNum(stockLength - trim, 4);
+  const n = sortedParts.length;
+  const usefulLength = roundNum(sortedParts.reduce((acc, d) => acc + d, 0), 4);
+
+  const isExactFit = n > 0 && Math.abs(usefulLength + (n - 1) * kerf - usableLength) <= EPS;
+  const cuts = n === 0 ? 0 : (isExactFit ? n - 1 : n);
+  const kerfLoss = roundNum(cuts * kerf, 4);
+  const tail = isExactFit ? 0 : Math.max(0, roundNum(usableLength - usefulLength - kerfLoss, 4));
+  const isBusinessRemnant = tail + EPS >= businessRemnantThreshold && tail > 0;
+  const wasteLength = roundNum(stockLength - usefulLength, 4);
+  const kimPercent = stockLength > 0 ? (usefulLength / stockLength) * 100 : 0;
+  const wastePercent = stockLength > 0 ? (wasteLength / stockLength) * 100 : 0;
+
+  // Накопительные координаты резов от торца 0 мм
+  const trimLeft = roundNum(trim / 2, 4);
+  const trimRight = roundNum(trim - trimLeft, 4);
+  const cutPositions = [];
+  const segments = [];
+
+  let cursor = trimLeft;
+  if (trimLeft > 0) {
+    cutPositions.push(trimLeft);
+  }
+
+  for (let i = 0; i < n; i++) {
+    const partLen = sortedParts[i];
+    const start = roundNum(cursor, 4);
+    const end = roundNum(cursor + partLen, 4);
+    segments.push({ length: partLen, start, end });
+    cursor = end;
+
+    const hasCutAfter = i < n - 1 || !isExactFit;
+    if (hasCutAfter) {
+      cutPositions.push(end);
+      cursor = roundNum(cursor + kerf, 4);
+    }
+  }
+
+  return {
+    parts: sortedParts,
+    partCount: n,
+    usefulLength,
+    cuts,
+    kerfLoss,
+    trimLeft,
+    trimRight,
+    tail,
+    isExactFit,
+    isBusinessRemnant,
+    wasteLength,
+    kimPercent,
+    wastePercent,
+    cutPositions,
+    segments
+  };
+}
+
+/**
+ * Сравнение двух кандидатов-решений (меньше = лучше).
+ * Приоритеты:
+ * 1. Минимум хлыстов
+ * 2. Минимум уникальных схем раскроя
+ * 3. Максимум делового остатка
+ * 4. Минимум снятых излишков (предпочтение точного покрытия)
+ * 5. Максимум наибольшего одиночного остатка (концентрация остатка вместо дробления)
+ */
+function compareCandidateScores(a, b) {
+  if (a.bars !== b.bars) return a.bars - b.bars;
+  if (a.uniquePatterns !== b.uniquePatterns) return a.uniquePatterns - b.uniquePatterns;
+  if (Math.abs(a.businessRemnant - b.businessRemnant) > EPS) {
+    return b.businessRemnant - a.businessRemnant;
+  }
+  if (a.excessCount !== b.excessCount) return a.excessCount - b.excessCount;
+  if (Math.abs(a.maxTail - b.maxTail) > EPS) {
+    return b.maxTail - a.maxTail;
+  }
+  return 0;
+}
+
+/**
+ * Вычисляет оценочный вектор для набора хлыстов (массив массивов длин).
+ */
+function scoreBarsLayout(barsList, stockLength, kerf, trim, businessRemnantThreshold, excessCount = 0) {
+  const usableLength = stockLength - trim;
+  const patternKeys = new Set();
+  let businessRemnant = 0;
+  let maxTail = 0;
+
+  for (const parts of barsList) {
+    if (parts.length === 0) continue;
+    const sorted = [...parts].sort((a, b) => b - a);
+    patternKeys.add(sorted.join(','));
+    const n = sorted.length;
+    const u = sorted.reduce((s, v) => s + v, 0);
+    const exact = Math.abs(u + (n - 1) * kerf - usableLength) <= EPS;
+    const tail = exact ? 0 : Math.max(0, roundNum(usableLength - u - n * kerf, 4));
+    if (tail + EPS >= businessRemnantThreshold && tail > 0) {
+      businessRemnant += tail;
+    }
+    if (tail > maxTail) maxTail = tail;
+  }
+
+  return {
+    bars: barsList.length,
+    uniquePatterns: patternKeys.size,
+    businessRemnant: roundNum(businessRemnant, 4),
+    excessCount,
+    maxTail: roundNum(maxTail, 4)
+  };
+}
+
+/**
+ * Обязательная пост-обработка: снятие излишков с последних хлыстов,
+ * превращая их в единый длинный остаток. Баланс деталей на выходе строго = 0.
+ */
+function stripExcessParts(barsList, requiredMap, stockLength, kerf, trim) {
+  const usableLength = stockLength - trim;
+  const produced = new Map();
+
+  for (const bar of barsList) {
+    for (const len of bar) {
+      produced.set(len, (produced.get(len) || 0) + 1);
+    }
+  }
+
+  const excessMap = new Map();
+  let totalExcess = 0;
+  for (const [len, count] of produced.entries()) {
+    const req = requiredMap.get(len) || 0;
+    if (count > req) {
+      excessMap.set(len, count - req);
+      totalExcess += count - req;
+    }
+  }
+
+  if (totalExcess === 0) {
+    return { bars: barsList.map((b) => [...b].sort((a, b2) => b2 - a)), excessRemoved: 0 };
+  }
+
+  // Копируем хлысты и сортируем так, чтобы в первую очередь снимать с хлыстов
+  // с наибольшим текущим остатком (концентрируем остаток в единый длинный хвост).
+  const workingBars = barsList.map((parts, idx) => {
+    const u = parts.reduce((s, v) => s + v, 0);
+    const n = parts.length;
+    const exact = Math.abs(u + (n - 1) * kerf - usableLength) <= EPS;
+    const tail = exact ? 0 : Math.max(0, usableLength - u - n * kerf);
+    return { id: idx, parts: [...parts].sort((a, b) => b - a), tail };
+  });
+
+  // Предпочитаем снимать излишки с хлыстов, у которых уже больше хвост (и с редких схем)
+  const keyCounts = new Map();
+  for (const b of workingBars) {
+    const k = b.parts.join(',');
+    keyCounts.set(k, (keyCounts.get(k) || 0) + 1);
+  }
+
+  workingBars.sort((a, b) => {
+    const ca = keyCounts.get(a.parts.join(',')) || 0;
+    const cb = keyCounts.get(b.parts.join(',')) || 0;
+    if (Math.abs(b.tail - a.tail) > EPS) return b.tail - a.tail;
+    return ca - cb;
+  });
+
+  // Снимаем излишки, начиная с первых в отсортированном списке (наибольший хвост)
+  for (const bar of workingBars) {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (let i = 0; i < bar.parts.length; i++) {
+        const len = bar.parts[i];
+        const ex = excessMap.get(len) || 0;
+        if (ex > 0) {
+          bar.parts.splice(i, 1);
+          excessMap.set(len, ex - 1);
+          changed = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // Удаляем полностью опустевшие хлысты
+  const cleanedBars = workingBars
+    .map((b) => b.parts)
+    .filter((parts) => parts.length > 0);
+
+  return { bars: cleanedBars, excessRemoved: totalExcess };
+}
+
+/**
+ * Генерация всех Парето-оптимальных схем одного хлыста для 2 уникальных длин.
+ */
+function generateParetoPatterns2(d0, d1, usableLength, kerf) {
+  const maxC0 = maxCountOnBar(d0, usableLength, kerf);
+  const raw = [];
+
+  for (let c0 = maxC0; c0 >= 0; c0--) {
+    let bestC1 = 0;
+    // Подбираем максимальное c1 при фиксированном c0
+    const maxPossibleC1 = Math.floor((usableLength - c0 * d0 + kerf) / (d1 + kerf)) + 1;
+    for (let c1 = Math.max(0, maxPossibleC1); c1 >= 0; c1--) {
+      if (c0 === 0 && c1 === 0) break;
+      const sum = c0 * d0 + c1 * d1;
+      if (canFitParts(sum, c0 + c1, usableLength, kerf)) {
+        bestC1 = c1;
+        break;
+      }
+    }
+    if (c0 === 0 && bestC1 === 0) continue;
+    raw.push({
+      c0,
+      c1: bestC1,
+      useful: roundNum(c0 * d0 + bestC1 * d1, 4)
+    });
+  }
+
+  // Фильтрация Парето-доминируемых схем
+  const pareto = raw.filter((p, idx) => {
+    for (let j = 0; j < raw.length; j++) {
+      if (idx === j) continue;
+      const o = raw[j];
+      if (o.c0 >= p.c0 && o.c1 >= p.c1 && (o.c0 > p.c0 || o.c1 > p.c1)) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  // Сортируем по убыванию полезной длины для быстрого отсечения в ветвях и границах
+  pareto.sort((a, b) => b.useful - a.useful || b.c0 - a.c0);
+  return pareto;
+}
+
+function maxCountOnBar(length, usableLength, kerf) {
+  if (length <= 0 || length > usableLength + EPS) return 0;
+  let m = Math.floor((usableLength + kerf) / (length + kerf));
+  while (m > 0 && !canFitParts(m * length, m, usableLength, kerf)) {
+    m--;
+  }
+  while (canFitParts((m + 1) * length, m + 1, usableLength, kerf)) {
+    m++;
+  }
+  return m;
+}
+
+/**
+ * Точный решатель для 1 уникальной длины.
+ */
+function solveSingleLength(d0, q0, usableLength, kerf) {
+  const maxPerBar = maxCountOnBar(d0, usableLength, kerf);
+  const fullBars = Math.floor(q0 / maxPerBar);
+  const rem = q0 % maxPerBar;
+  const bars = [];
+  for (let i = 0; i < fullBars; i++) {
+    bars.push(Array(maxPerBar).fill(d0));
+  }
+  if (rem > 0) {
+    bars.push(Array(rem).fill(d0));
+  }
+  return bars;
+}
+
+/**
+ * Точный решатель (ветви и границы) для 2 уникальных длин
+ * с жёстким лимитом maxIterations = 50000 и таймаутом 30 мс.
+ */
+function solveExactTwoLengths(d0, q0, d1, q1, stockLength, kerf, trim, businessRemnantThreshold, options = {}) {
+  const maxIterations = options.maxIterations ?? 50000;
+  const timeLimitMs = options.timeLimitMs ?? 30;
+  const usableLength = stockLength - trim;
+
+  const patterns = generateParetoPatterns2(d0, d1, usableLength, kerf);
+  const P = patterns.length;
+  const requiredMap = new Map([
+    [d0, q0],
+    [d1, q1]
+  ]);
+
+  // Суффиксные максимумы для сильной нижней оценки на каждом уровне рекурсии
+  const sufMaxC0 = new Array(P + 1).fill(0);
+  const sufMaxC1 = new Array(P + 1).fill(0);
+  const sufMaxUseful = new Array(P + 1).fill(0);
+  for (let i = P - 1; i >= 0; i--) {
+    sufMaxC0[i] = Math.max(sufMaxC0[i + 1], patterns[i].c0);
+    sufMaxC1[i] = Math.max(sufMaxC1[i + 1], patterns[i].c1);
+    sufMaxUseful[i] = Math.max(sufMaxUseful[i + 1], patterns[i].useful);
+  }
+
+  // Начальная верхняя граница от гибридного решателя
+  const hybridInit = solveHybridMultiLength(
+    [
+      { length: d0, qty: q0 },
+      { length: d1, qty: q1 }
+    ],
+    stockLength,
+    kerf,
+    trim,
+    businessRemnantThreshold
+  );
+
+  let bestBarsList = hybridInit.bars;
+  let bestScore = scoreBarsLayout(
+    bestBarsList,
+    stockLength,
+    kerf,
+    trim,
+    businessRemnantThreshold,
+    hybridInit.excessRemoved
+  );
+
+  const counts = new Array(P).fill(0);
+  let iterations = 0;
+  let timedOut = false;
+  let optimalFound = false;
+  const startTime = performance.now();
+
+  const globalLB = Math.max(
+    sufMaxC0[0] > 0 ? Math.ceil(q0 / sufMaxC0[0]) : 0,
+    sufMaxC1[0] > 0 ? Math.ceil(q1 / sufMaxC1[0]) : 0,
+    sufMaxUseful[0] > 0 ? Math.ceil((q0 * d0 + q1 * d1 - EPS) / sufMaxUseful[0]) : 0
+  );
+
+  function checkEarlyOptimal() {
+    if (
+      bestScore.bars <= globalLB &&
+      bestScore.excessCount === 0 &&
+      bestScore.uniquePatterns <= 2
+    ) {
+      optimalFound = true;
+    }
+  }
+  checkEarlyOptimal();
+
+  // Аналитический 2x2 warm-start по всем парам Парето-схем: O(P^2), < 0.1 мс.
+  // Мгновенно находит точные 2-схемные оптимумы (например 30×[4,1]+18×[1,6] для 23 компл.)
+  // и резко сужает верхнюю границу bestScore.bars перед ветвями и границами.
+  if (!optimalFound) {
+    for (let i = 0; i < P && !optimalFound; i++) {
+      const pi = patterns[i];
+      // Одиночная схема
+      if ((q0 === 0 || pi.c0 > 0) && (q1 === 0 || pi.c1 > 0)) {
+        const k = Math.max(
+          pi.c0 > 0 ? Math.ceil(q0 / pi.c0) : 0,
+          pi.c1 > 0 ? Math.ceil(q1 / pi.c1) : 0
+        );
+        if (k <= bestScore.bars) {
+          counts[i] = k;
+          materializeSolution(k, q0 - k * pi.c0, q1 - k * pi.c1);
+          counts[i] = 0;
+        }
+      }
+      // Пары схем (i, j)
+      for (let j = i + 1; j < P && !optimalFound; j++) {
+        const pj = patterns[j];
+        const det = pi.c0 * pj.c1 - pj.c0 * pi.c1;
+        if (det === 0) continue;
+        const xExact = (q0 * pj.c1 - pj.c0 * q1) / det;
+        const yExact = (pi.c0 * q1 - q0 * pi.c1) / det;
+        if (xExact < -1 || yExact < -1) continue;
+
+        const xCandidates = [Math.max(0, Math.floor(xExact)), Math.max(0, Math.ceil(xExact))];
+        const yCandidates = [Math.max(0, Math.floor(yExact)), Math.max(0, Math.ceil(yExact))];
+
+        for (const cx of xCandidates) {
+          for (const cy of yCandidates) {
+            if (cx + cy > bestScore.bars) continue;
+            const r0 = q0 - cx * pi.c0 - cy * pj.c0;
+            const r1 = q1 - cx * pi.c1 - cy * pj.c1;
+            if (r0 <= 0 && r1 <= 0) {
+              counts[i] = cx;
+              counts[j] = cy;
+              materializeSolution(cx + cy, r0, r1);
+              counts[i] = 0;
+              counts[j] = 0;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function materializeSolution(usedBars, rem0, rem1) {
+    if (usedBars > bestScore.bars) return;
+    if (usedBars === bestScore.bars && rem0 === 0 && rem1 === 0) {
+      let activeCount = 0;
+      for (let i = 0; i < P; i++) {
+        if (counts[i] > 0) activeCount++;
+      }
+      if (activeCount > bestScore.uniquePatterns) return;
+    }
+
+    const rawBars = [];
+    for (let i = 0; i < P; i++) {
+      const cnt = counts[i];
+      if (cnt <= 0) continue;
+      const p = patterns[i];
+      const barTemplate = [];
+      for (let k = 0; k < p.c0; k++) barTemplate.push(d0);
+      for (let k = 0; k < p.c1; k++) barTemplate.push(d1);
+      for (let c = 0; c < cnt; c++) {
+        rawBars.push([...barTemplate]);
+      }
+    }
+    const stripped = stripExcessParts(rawBars, requiredMap, stockLength, kerf, trim);
+    const sc = scoreBarsLayout(
+      stripped.bars,
+      stockLength,
+      kerf,
+      trim,
+      businessRemnantThreshold,
+      stripped.excessRemoved
+    );
+    if (compareCandidateScores(sc, bestScore) < 0) {
+      bestScore = sc;
+      bestBarsList = stripped.bars;
+      checkEarlyOptimal();
+    }
+  }
+
+  function dfs(idx, rem0, rem1, usedBars) {
+    if (timedOut || optimalFound) return;
+    iterations++;
+    if (iterations > maxIterations || (iterations % 256 === 0 && performance.now() - startTime > timeLimitMs)) {
+      timedOut = true;
+      return;
+    }
+
+    if (rem0 <= 0 && rem1 <= 0) {
+      materializeSolution(usedBars, rem0, rem1);
+      return;
+    }
+
+    if (idx >= P) return;
+
+    // Нижняя оценка числа дополнительных хлыстов из оставшихся схем
+    let lb = 0;
+    if (rem0 > 0) {
+      if (sufMaxC0[idx] === 0) return;
+      lb = Math.max(lb, Math.ceil(rem0 / sufMaxC0[idx]));
+    }
+    if (rem1 > 0) {
+      if (sufMaxC1[idx] === 0) return;
+      lb = Math.max(lb, Math.ceil(rem1 / sufMaxC1[idx]));
+    }
+    const remArea = Math.max(0, rem0) * d0 + Math.max(0, rem1) * d1;
+    if (remArea > 0 && sufMaxUseful[idx] > 0) {
+      lb = Math.max(lb, Math.ceil((remArea - EPS) / sufMaxUseful[idx]));
+    }
+
+    if (usedBars + lb > bestScore.bars) {
+      return;
+    }
+
+    const pat = patterns[idx];
+
+    // Верхняя граница кратности текущей схемы
+    let maxK = bestScore.bars - usedBars;
+    if (pat.c0 > 0 && pat.c1 > 0) {
+      const kFor0 = rem0 > 0 ? Math.ceil(rem0 / pat.c0) : 0;
+      const kFor1 = rem1 > 0 ? Math.ceil(rem1 / pat.c1) : 0;
+      maxK = Math.min(maxK, Math.max(kFor0, kFor1));
+    } else if (pat.c0 > 0) {
+      maxK = rem0 > 0 ? Math.min(maxK, Math.ceil(rem0 / pat.c0)) : 0;
+    } else if (pat.c1 > 0) {
+      maxK = rem1 > 0 ? Math.min(maxK, Math.ceil(rem1 / pat.c1)) : 0;
+    }
+
+    // Если это последняя схема, вычисляем точное необходимое k напрямую
+    if (idx === P - 1) {
+      let needK = 0;
+      if (rem0 > 0) {
+        if (pat.c0 === 0) return;
+        needK = Math.max(needK, Math.ceil(rem0 / pat.c0));
+      }
+      if (rem1 > 0) {
+        if (pat.c1 === 0) return;
+        needK = Math.max(needK, Math.ceil(rem1 / pat.c1));
+      }
+      if (usedBars + needK <= bestScore.bars) {
+        counts[idx] = needK;
+        materializeSolution(usedBars + needK, rem0 - needK * pat.c0, rem1 - needK * pat.c1);
+        counts[idx] = 0;
+      }
+      return;
+    }
+
+    // Перебираем k от большего к меньшему (плотные схемы впереди)
+    for (let k = maxK; k >= 0; k--) {
+      counts[idx] = k;
+      dfs(idx + 1, rem0 - k * pat.c0, rem1 - k * pat.c1, usedBars + k);
+      if (timedOut || optimalFound) break;
+    }
+    counts[idx] = 0;
+  }
+
+  if (!optimalFound) {
+    dfs(0, q0, q1, 0);
+  }
+
+  return {
+    bars: bestBarsList,
+    solver: timedOut ? 'exact-fallback-hybrid' : 'exact-bnb',
+    timedOut,
+    iterations
+  };
+}
+
+/**
+ * Поиск наиболее плотного одиночного хлыста из доступных остатков спроса (для гибридного решателя).
+ */
+function findDenseBarPattern(lengths, remCounts, usableLength, kerf, stepLimit = 8000) {
+  const nTypes = lengths.length;
+  let bestUseful = -1;
+  let bestCounts = new Array(nTypes).fill(0);
+  const current = new Array(nTypes).fill(0);
+  let steps = 0;
+
+  function search(idx, curSum, curParts) {
+    steps++;
+    if (steps > stepLimit) return;
+
+    if (curSum > bestUseful + EPS) {
+      bestUseful = curSum;
+      bestCounts = current.slice();
+    }
+    if (Math.abs(usableLength - curSum) <= EPS) return;
+    if (idx >= nTypes) return;
+
+    // Верхняя оценка оставшейся полезной длины
+    const maxAdditional = usableLength - curSum;
+    if (curSum + maxAdditional <= bestUseful + EPS) return;
+
+    const len = lengths[idx];
+    const avail = remCounts[idx];
+    if (avail <= 0) {
+      search(idx + 1, curSum, curParts);
+      return;
+    }
+
+    let maxTake = Math.min(avail, Math.floor((usableLength - curSum + kerf) / (len + kerf)) + 1);
+    while (maxTake > 0 && !canFitParts(curSum + maxTake * len, curParts + maxTake, usableLength, kerf)) {
+      maxTake--;
+    }
+
+    for (let take = maxTake; take >= 0; take--) {
+      current[idx] = take;
+      search(idx + 1, curSum + take * len, curParts + take);
+      if (steps > stepLimit) break;
+    }
+    current[idx] = 0;
+  }
+
+  search(0, 0, 0);
+  return bestCounts;
+}
+
+/**
+ * Построение решения методом FFD или BFD.
+ */
+function runBinPacking(pieces, usableLength, kerf, mode) {
+  const bars = []; // { parts: [], sum: 0 }
+
+  for (const len of pieces) {
+    let chosenIdx = -1;
+    let bestRemainder = Infinity;
+
+    for (let i = 0; i < bars.length; i++) {
+      const bar = bars[i];
+      const newSum = bar.sum + len;
+      const newCount = bar.parts.length + 1;
+      if (!canFitParts(newSum, newCount, usableLength, kerf)) continue;
+
+      if (mode === 'ffd') {
+        chosenIdx = i;
+        break;
+      }
+
+      const exact = Math.abs(newSum + (newCount - 1) * kerf - usableLength) <= EPS;
+      const rem = exact ? 0 : usableLength - newSum - newCount * kerf;
+      if (rem < bestRemainder - EPS) {
+        bestRemainder = rem;
+        chosenIdx = i;
+      }
+    }
+
+    if (chosenIdx >= 0) {
+      bars[chosenIdx].parts.push(len);
+      bars[chosenIdx].sum += len;
+    } else {
+      bars.push({ parts: [len], sum: len });
+    }
+  }
+
+  return bars.map((b) => b.parts.sort((a, b2) => b2 - a));
+}
+
+/**
+ * Локальное уплотнение: перенос деталей с последнего (наименее заполненного) хлыста
+ * на предыдущие хлысты, чтобы укрупнить остаток или полностью освободить хлыст.
+ */
+function compactTrailingRemnant(barsList, usableLength, kerf) {
+  const bars = barsList.map((parts) => {
+    const sum = parts.reduce((s, v) => s + v, 0);
+    return { parts: [...parts].sort((a, b) => b - a), sum };
+  });
+
+  // Сортируем по убыванию заполнения: наименее заполненные в конце
+  bars.sort((a, b) => b.sum - a.sum);
+
+  // Ограничиваем зону уплотнения последними наименее заполненными хлыстами,
+  // чтобы избежать квадратичного замедления на больших партиях (200+ хлыстов)
+  const minSrcIdx = Math.max(1, bars.length - 12);
+  let improved = true;
+  let guard = 0;
+  while (improved && guard < 120) {
+    improved = false;
+    guard++;
+
+    for (let srcIdx = bars.length - 1; srcIdx >= minSrcIdx; srcIdx--) {
+      const src = bars[srcIdx];
+      if (src.parts.length === 0) continue;
+
+      const dstStart = Math.max(0, srcIdx - 40);
+      for (let pIdx = src.parts.length - 1; pIdx >= 0; pIdx--) {
+        const piece = src.parts[pIdx];
+        // Ищем более заполненный хлыст раньше, куда влезет деталь
+        let targetIdx = -1;
+        let bestRem = Infinity;
+
+        for (let dstIdx = dstStart; dstIdx < srcIdx; dstIdx++) {
+          const dst = bars[dstIdx];
+          const newSum = dst.sum + piece;
+          const newCount = dst.parts.length + 1;
+          if (!canFitParts(newSum, newCount, usableLength, kerf)) continue;
+          const exact = Math.abs(newSum + (newCount - 1) * kerf - usableLength) <= EPS;
+          const rem = exact ? 0 : usableLength - newSum - newCount * kerf;
+          if (rem < bestRem - EPS) {
+            bestRem = rem;
+            targetIdx = dstIdx;
+          }
+        }
+
+        if (targetIdx >= 0) {
+          src.parts.splice(pIdx, 1);
+          src.sum -= piece;
+          bars[targetIdx].parts.push(piece);
+          bars[targetIdx].sum += piece;
+          improved = true;
+        }
+      }
+    }
+  }
+
+  return bars
+    .filter((b) => b.parts.length > 0)
+    .map((b) => b.parts.sort((a, b2) => b2 - a));
+}
+
+/**
+ * Гибридный решатель для 3+ уникальных длин и fallback.
+ */
+function solveHybridMultiLength(aggregatedParts, stockLength, kerf, trim, businessRemnantThreshold) {
+  const usableLength = stockLength - trim;
+  const lengths = aggregatedParts.map((p) => p.length);
+  const requiredMap = new Map(aggregatedParts.map((p) => [p.length, p.qty]));
+
+  const candidates = [];
+
+  // 1. Жадный генератор плотных комбинаций (повторяет плотную схему максимально возможное число раз)
+  {
+    const rem = aggregatedParts.map((p) => p.qty);
+    const patternBars = [];
+    while (rem.some((q) => q > 0)) {
+      const pat = findDenseBarPattern(lengths, rem, usableLength, kerf, 6000);
+      let repeat = Infinity;
+      for (let i = 0; i < lengths.length; i++) {
+        if (pat[i] > 0) {
+          repeat = Math.min(repeat, Math.floor(rem[i] / pat[i]));
+        }
+      }
+      if (!Number.isFinite(repeat) || repeat <= 0) break;
+
+      const template = [];
+      for (let i = 0; i < lengths.length; i++) {
+        for (let k = 0; k < pat[i]; k++) template.push(lengths[i]);
+        rem[i] -= pat[i] * repeat;
+      }
+      for (let r = 0; r < repeat; r++) {
+        patternBars.push([...template]);
+      }
+    }
+    if (patternBars.length > 0) {
+      candidates.push(patternBars);
+      candidates.push(compactTrailingRemnant(patternBars, usableLength, kerf));
+    }
+  }
+
+  // 2. BFD и FFD + локальное уплотнение (для умеренных партий; для огромных достаточно patternBars)
+  const totalPieces = aggregatedParts.reduce((s, p) => s + p.qty, 0);
+  if (totalPieces <= 1500) {
+    const pieces = [];
+    for (const p of aggregatedParts) {
+      for (let i = 0; i < p.qty; i++) pieces.push(p.length);
+    }
+    pieces.sort((a, b) => b - a);
+
+    const bfdBars = runBinPacking(pieces, usableLength, kerf, 'bfd');
+    candidates.push(bfdBars);
+    candidates.push(compactTrailingRemnant(bfdBars, usableLength, kerf));
+
+    const ffdBars = runBinPacking(pieces, usableLength, kerf, 'ffd');
+    candidates.push(ffdBars);
+    candidates.push(compactTrailingRemnant(ffdBars, usableLength, kerf));
+  }
+
+  // Выбор лучшего кандидата
+  let bestBars = null;
+  let bestScore = null;
+  let bestExcess = 0;
+
+  for (const cand of candidates) {
+    const stripped = stripExcessParts(cand, requiredMap, stockLength, kerf, trim);
+    const sc = scoreBarsLayout(
+      stripped.bars,
+      stockLength,
+      kerf,
+      trim,
+      businessRemnantThreshold,
+      stripped.excessRemoved
+    );
+    if (!bestScore || compareCandidateScores(sc, bestScore) < 0) {
+      bestScore = sc;
+      bestBars = stripped.bars;
+      bestExcess = stripped.excessRemoved;
+    }
+  }
+
+  return {
+    bars: bestBars || [],
+    excessRemoved: bestExcess,
+    solver: 'hybrid'
+  };
+}
+
+/* =========================================================================
+ * РЕЗЫ ПОД УГЛОМ И СТЫКИ «ВАЛЕТОМ»
+ * ========================================================================= */
+
+function kerfAlongAxis(kerf, angleDeg) {
+  if (kerf <= 0) return 0;
+  const sinA = Math.sin((angleDeg * Math.PI) / 180);
+  return sinA > 1e-6 ? kerf / sinA : kerf;
+}
+
+function getOrientedPartGeometry(spec, profileHeight, flipped) {
+  const aL = flipped ? 180 - spec.angleRight : spec.angleLeft;
+  const aR = flipped ? 180 - spec.angleLeft : spec.angleRight;
+  const dL = calcBevelProjection(profileHeight, aL);
+  const dR = calcBevelProjection(profileHeight, aR);
+
+  const topL = aL <= 90 ? dL : 0;
+  const botL = aL > 90 ? dL : 0;
+  const topR = aR <= 90 ? spec.length - dR : spec.length;
+  const botR = aR > 90 ? spec.length - dR : spec.length;
+  const netLength = ((topR - topL) + (botR - botL)) / 2;
+
+  return {
+    key: spec.key,
+    length: spec.length,
+    angleLeft: spec.angleLeft,
+    angleRight: spec.angleRight,
+    aL,
+    aR,
+    dL,
+    dR,
+    topL,
+    botL,
+    topR,
+    botR,
+    netLength,
+    flipped
+  };
+}
+
+function computeAngledJoint(prevGeo, nextGeo, kerf, nestValet) {
+  const isParallel = Math.abs((prevGeo.aR + nextGeo.aL) - 180) <= 0.05;
+  const kPrev = kerfAlongAxis(kerf, prevGeo.aR);
+  const kNext = kerfAlongAxis(kerf, nextGeo.aL);
+
+  if (nestValet && isParallel) {
+    const rawOverlapAdvance = Math.max(prevGeo.topR - nextGeo.topL, prevGeo.botR - nextGeo.botL);
+    const offset = rawOverlapAdvance + kPrev;
+    const savedMm = Math.max(0, prevGeo.length - rawOverlapAdvance);
+    const isValetJoint = Math.abs(prevGeo.aR - 90) > 0.05 && savedMm > 0.05;
+    return {
+      offset,
+      cuts: 1,
+      kerfLoss: kPrev,
+      isParallel: true,
+      isValetJoint,
+      savedMm
+    };
+  }
+
+  // Без валета или несовпадающие углы — детали не вкладываются со смещением скоса
+  const cuts = isParallel ? 1 : 2;
+  const jointKerf = isParallel ? kPrev : Math.max(kPrev, kNext);
+  const offset = prevGeo.length + jointKerf;
+  return {
+    offset,
+    cuts,
+    kerfLoss: isParallel ? kPrev : kPrev + kNext,
+    isParallel,
+    isValetJoint: false,
+    savedMm: 0
+  };
+}
+
+/**
+ * Раскладывает упорядоченный набор деталей на одном хлысте с учётом углов и стыков валетом.
+ */
+function layoutAngledBar(specsList, stockLength, kerf, trim, profileHeight, nestValet, businessRemnantThreshold) {
+  const usableLength = roundNum(stockLength - trim, 4);
+  const trimLeft = roundNum(trim / 2, 4);
+  const trimRight = roundNum(trim - trimLeft, 4);
+
+  if (specsList.length === 0) {
+    return {
+      fits: true,
+      usedSpan: 0,
+      tail: usableLength,
+      usefulLength: 0,
+      cuts: 0,
+      kerfLoss: 0,
+      valetJoints: 0,
+      valetSavedLength: 0,
+      segments: [],
+      cutPositions: [],
+      trimLeft,
+      trimRight,
+      isExactFit: false,
+      isBusinessRemnant: usableLength >= businessRemnantThreshold,
+      wasteLength: stockLength,
+      kimPercent: 0,
+      wastePercent: 100
+    };
+  }
+
+  const runWithInitialFlip = (initialFlip) => {
+    const geos = [];
+    const offsets = [];
+    let cuts = 0;
+    let valetJoints = 0;
+    let valetSavedLength = 0;
+
+    const first = getOrientedPartGeometry(specsList[0], profileHeight, initialFlip);
+    geos.push(first);
+    offsets.push(0);
+
+    // Если левый торец первой детали под углом (не 90°), нужен начальный косой рез
+    if (Math.abs(first.aL - 90) > 0.05) {
+      cuts += 1;
+    }
+
+    const cutPositions = [];
+    if (trimLeft > 0) cutPositions.push(trimLeft);
+    if (Math.abs(first.aL - 90) > 0.05) {
+      cutPositions.push(roundNum(trimLeft + Math.max(first.topL, first.botL), 4));
+    }
+
+    const jointMeta = [null];
+    let curX = 0;
+
+    for (let i = 1; i < specsList.length; i++) {
+      const prevGeo = geos[i - 1];
+      const spec = specsList[i];
+
+      let chosenGeo = getOrientedPartGeometry(spec, profileHeight, false);
+      let chosenJoint = computeAngledJoint(prevGeo, chosenGeo, kerf, nestValet);
+
+      if (nestValet) {
+        const flippedGeo = getOrientedPartGeometry(spec, profileHeight, true);
+        const flippedJoint = computeAngledJoint(prevGeo, flippedGeo, kerf, nestValet);
+        if (
+          flippedJoint.offset < chosenJoint.offset - EPS ||
+          (Math.abs(flippedJoint.offset - chosenJoint.offset) <= EPS && flippedJoint.isValetJoint && !chosenJoint.isValetJoint)
+        ) {
+          chosenGeo = flippedGeo;
+          chosenJoint = flippedJoint;
+        }
+      }
+
+      curX += chosenJoint.offset;
+      geos.push(chosenGeo);
+      offsets.push(curX);
+      jointMeta.push(chosenJoint);
+
+      cuts += chosenJoint.cuts;
+      if (chosenJoint.isValetJoint) {
+        valetJoints += 1;
+        valetSavedLength += chosenJoint.savedMm;
+      }
+
+      // Координата реза по длинной стороне предыдущей детали
+      cutPositions.push(roundNum(trimLeft + offsets[i - 1] + prevGeo.length, 4));
+    }
+
+    const lastIdx = geos.length - 1;
+    const lastGeo = geos[lastIdx];
+    const endOfLastPart = offsets[lastIdx] + lastGeo.length;
+    const lastKerf = kerfAlongAxis(kerf, lastGeo.aR);
+
+    const isExactFit =
+      Math.abs(lastGeo.aR - 90) <= 0.05 &&
+      Math.abs(endOfLastPart - usableLength) <= EPS;
+
+    const totalSpan = isExactFit ? endOfLastPart : endOfLastPart + lastKerf;
+    if (!isExactFit) {
+      cuts += 1;
+      cutPositions.push(roundNum(trimLeft + endOfLastPart, 4));
+    }
+
+    const fits = totalSpan <= usableLength + EPS;
+    const tail = isExactFit ? 0 : Math.max(0, roundNum(usableLength - totalSpan, 4));
+    const usefulLength = roundNum(geos.reduce((s, g) => s + g.netLength, 0), 4);
+    const kerfAndBevelLoss = Math.max(0, roundNum(usableLength - usefulLength - tail, 4));
+    const wasteLength = roundNum(stockLength - usefulLength, 4);
+    const kimPercent = stockLength > 0 ? (usefulLength / stockLength) * 100 : 0;
+    const wastePercent = stockLength > 0 ? (wasteLength / stockLength) * 100 : 0;
+    const isBusinessRemnant = tail + EPS >= businessRemnantThreshold && tail > 0;
+
+    const segments = geos.map((g, idx) => {
+      const x0 = trimLeft + offsets[idx];
+      return {
+        key: g.key,
+        length: g.length,
+        angleLeft: g.angleLeft,
+        angleRight: g.angleRight,
+        aL: g.aL,
+        aR: g.aR,
+        flipped: g.flipped,
+        start: roundNum(x0, 4),
+        end: roundNum(x0 + g.length, 4),
+        topL: roundNum(x0 + g.topL, 4),
+        topR: roundNum(x0 + g.topR, 4),
+        botL: roundNum(x0 + g.botL, 4),
+        botR: roundNum(x0 + g.botR, 4),
+        isValetWithPrev: Boolean(jointMeta[idx]?.isValetJoint),
+        savedMm: roundNum(jointMeta[idx]?.savedMm || 0, 4)
+      };
+    });
+
+    return {
+      fits,
+      usedSpan: roundNum(totalSpan, 4),
+      tail,
+      usefulLength,
+      cuts,
+      kerfLoss: kerfAndBevelLoss,
+      valetJoints,
+      valetSavedLength: roundNum(valetSavedLength, 4),
+      segments,
+      cutPositions,
+      trimLeft,
+      trimRight,
+      isExactFit,
+      isBusinessRemnant,
+      wasteLength,
+      kimPercent,
+      wastePercent,
+      partCount: geos.length
+    };
+  };
+
+  const resNormal = runWithInitialFlip(false);
+  if (!nestValet) return resNormal;
+
+  const resFlipped = runWithInitialFlip(true);
+  if (resFlipped.usedSpan < resNormal.usedSpan - EPS) return resFlipped;
+  return resNormal;
+}
+
+/**
+ * Упорядочивает детали на одном хлысте так, чтобы максимизировать число стыков валетом.
+ */
+function orderSpecsForValet(specs, profileHeight, kerf, nestValet) {
+  if (!nestValet || specs.length <= 1) {
+    return [...specs].sort((a, b) => b.length - a.length || a.angleLeft - b.angleLeft);
+  }
+  const remaining = [...specs].sort((a, b) => b.length - a.length);
+  const ordered = [remaining.shift()];
+  let prevGeo = getOrientedPartGeometry(ordered[0], profileHeight, false);
+
+  while (remaining.length > 0) {
+    let bestIdx = 0;
+    let bestSaving = -1;
+    let bestNextGeo = null;
+
+    for (let i = 0; i < remaining.length; i++) {
+      const cand = remaining[i];
+      for (const flip of [false, true]) {
+        const g = getOrientedPartGeometry(cand, profileHeight, flip);
+        const j = computeAngledJoint(prevGeo, g, kerf, true);
+        const score = (j.isValetJoint ? 10000 : 0) + j.savedMm;
+        if (score > bestSaving) {
+          bestSaving = score;
+          bestIdx = i;
+          bestNextGeo = g;
+        }
+      }
+    }
+
+    const [chosen] = remaining.splice(bestIdx, 1);
+    ordered.push(chosen);
+    prevGeo = bestNextGeo;
+  }
+  return ordered;
+}
+
+/**
+ * Решатель 1D-раскроя для режима «Резы под углом» (с поддержкой стыков валетом).
+ */
+function solveAngledCutting(aggregated, params) {
+  const stockLength = Number(params.stockLength);
+  const kerf = Number(params.kerf);
+  const trim = Number(params.trim);
+  const businessRemnantThreshold = Number(params.businessRemnantThreshold);
+  const profileHeight = Number(params.profileHeight);
+  const nestValet = Boolean(params.nestValet);
+  const usableLength = roundNum(stockLength - trim, 4);
+
+  const evalBar = (specs) => {
+    const ordered = orderSpecsForValet(specs, profileHeight, kerf, nestValet);
+    return {
+      specs: ordered,
+      layout: layoutAngledBar(
+        ordered,
+        stockLength,
+        kerf,
+        trim,
+        profileHeight,
+        nestValet,
+        businessRemnantThreshold
+      )
+    };
+  };
+
+  // Стратегия 1: Жадный генератор плотных схем (повторяет плотный хлыст, отлично масштабируется до 100 комплектов)
+  const buildPatternBars = () => {
+    const rem = aggregated.map((p) => p.qty);
+    const barsOut = [];
+
+    while (rem.some((q) => q > 0)) {
+      const currentSpecs = [];
+      let currentLayout = null;
+      const usedCounts = new Array(aggregated.length).fill(0);
+
+      // Жадно набиваем один хлыст, отдавая приоритет деталям, которые дают стык валетом и лучше заполняют хлыст
+      let added = true;
+      while (added) {
+        added = false;
+        let bestIdx = -1;
+        let bestEval = null;
+        let bestMetric = -Infinity;
+
+        for (let i = 0; i < aggregated.length; i++) {
+          if (rem[i] - usedCounts[i] <= 0) continue;
+          const candidateSpecs = [...currentSpecs, aggregated[i]];
+          const ev = evalBar(candidateSpecs);
+          if (!ev.layout.fits) continue;
+
+          // Приоритет: больше полезного материала + бонус за стык валетом + более длинная деталь
+          const metric = ev.layout.usefulLength + ev.layout.valetSavedLength * 0.5 + aggregated[i].length * 0.01;
+          if (metric > bestMetric) {
+            bestMetric = metric;
+            bestIdx = i;
+            bestEval = ev;
+          }
+        }
+
+        if (bestIdx >= 0) {
+          currentSpecs.push(aggregated[bestIdx]);
+          usedCounts[bestIdx] += 1;
+          currentLayout = bestEval;
+          added = true;
+        }
+      }
+
+      if (!currentLayout || currentSpecs.length === 0) break;
+
+      let repeat = Infinity;
+      for (let i = 0; i < aggregated.length; i++) {
+        if (usedCounts[i] > 0) {
+          repeat = Math.min(repeat, Math.floor(rem[i] / usedCounts[i]));
+        }
+      }
+      if (!Number.isFinite(repeat) || repeat <= 0) repeat = 1;
+
+      for (let i = 0; i < aggregated.length; i++) {
+        rem[i] -= usedCounts[i] * repeat;
+      }
+      for (let r = 0; r < repeat; r++) {
+        barsOut.push(currentLayout.specs);
+      }
+    }
+
+    return barsOut;
+  };
+
+  // Стратегия 2: BFD (для умеренных партий <= 600 деталей)
+  const buildBfdBars = () => {
+    const pieces = [];
+    for (const p of aggregated) {
+      for (let i = 0; i < p.qty; i++) pieces.push(p);
+    }
+    pieces.sort((a, b) => b.length - a.length);
+
+    const openBars = []; // { specs, layout }
+    for (const piece of pieces) {
+      let bestIdx = -1;
+      let bestTail = Infinity;
+      let bestEval = null;
+
+      for (let i = 0; i < openBars.length; i++) {
+        const ev = evalBar([...openBars[i].specs, piece]);
+        if (!ev.layout.fits) continue;
+        if (ev.layout.tail < bestTail - EPS) {
+          bestTail = ev.layout.tail;
+          bestIdx = i;
+          bestEval = ev;
+        }
+      }
+
+      if (bestIdx >= 0) {
+        openBars[bestIdx] = bestEval;
+      } else {
+        openBars.push(evalBar([piece]));
+      }
+    }
+
+    return openBars.map((b) => b.specs);
+  };
+
+  const candidates = [buildPatternBars()];
+  const totalPieces = aggregated.reduce((s, p) => s + p.qty, 0);
+  if (totalPieces <= 600) {
+    candidates.push(buildBfdBars());
+  }
+
+  let bestBarsSpecs = null;
+  let bestScore = null;
+
+  for (const cand of candidates) {
+    const keys = new Set();
+    let businessRemnant = 0;
+    let maxTail = 0;
+    let totalValetSaved = 0;
+
+    for (const barSpecs of cand) {
+      const ev = evalBar(barSpecs);
+      const k = barSpecs.map((s) => s.key).sort().join(';');
+      keys.add(k);
+      if (ev.layout.isBusinessRemnant) businessRemnant += ev.layout.tail;
+      if (ev.layout.tail > maxTail) maxTail = ev.layout.tail;
+      totalValetSaved += ev.layout.valetSavedLength;
+    }
+
+    const sc = {
+      bars: cand.length,
+      uniquePatterns: keys.size,
+      businessRemnant: roundNum(businessRemnant, 4),
+      excessCount: 0,
+      maxTail: roundNum(maxTail, 4),
+      totalValetSaved: roundNum(totalValetSaved, 4)
+    };
+
+    if (!bestScore || compareCandidateScores(sc, bestScore) < 0) {
+      bestScore = sc;
+      bestBarsSpecs = cand;
+    }
+  }
+
+  // Группировка в схемы
+  const groupsMap = new Map();
+  for (const barSpecs of bestBarsSpecs || []) {
+    const ev = evalBar(barSpecs);
+    const key = ev.specs.map((s) => s.key).join(';');
+    if (!groupsMap.has(key)) {
+      const countBySpec = new Map();
+      for (const s of ev.specs) {
+        if (!countBySpec.has(s.key)) {
+          countBySpec.set(s.key, {
+            key: s.key,
+            length: s.length,
+            angleLeft: s.angleLeft,
+            angleRight: s.angleRight,
+            count: 0
+          });
+        }
+        countBySpec.get(s.key).count += 1;
+      }
+      const partCounts = Array.from(countBySpec.values()).sort(
+        (a, b) => b.length - a.length || a.angleLeft - b.angleLeft
+      );
+
+      groupsMap.set(key, {
+        key,
+        barCount: 0,
+        parts: ev.specs.map((s) => s.length),
+        partSpecs: ev.specs,
+        partCounts,
+        ...ev.layout
+      });
+    }
+    groupsMap.get(key).barCount += 1;
+  }
+
+  const patterns = Array.from(groupsMap.values())
+    .sort((a, b) => b.barCount - a.barCount || b.usefulLength - a.usefulLength)
+    .map((pat, idx) => ({
+      ...pat,
+      code: getPatternCode(idx),
+      patternIndex: idx
+    }));
+
+  const bars = [];
+  let cumulativeWaste = 0;
+  let cumulativeTail = 0;
+  let barNumber = 0;
+
+  for (const pat of patterns) {
+    for (let i = 0; i < pat.barCount; i++) {
+      barNumber++;
+      cumulativeWaste = roundNum(cumulativeWaste + pat.wasteLength, 4);
+      cumulativeTail = roundNum(cumulativeTail + pat.tail, 4);
+      bars.push({
+        barNumber,
+        patternCode: pat.code,
+        patternIndex: pat.patternIndex,
+        parts: pat.parts,
+        partSpecs: pat.partSpecs,
+        partCounts: pat.partCounts,
+        usefulLength: pat.usefulLength,
+        cuts: pat.cuts,
+        kerfLoss: pat.kerfLoss,
+        tail: pat.tail,
+        isExactFit: pat.isExactFit,
+        isBusinessRemnant: pat.isBusinessRemnant,
+        wasteLength: pat.wasteLength,
+        cutPositions: pat.cutPositions,
+        segments: pat.segments,
+        trimLeft: pat.trimLeft,
+        trimRight: pat.trimRight,
+        valetJoints: pat.valetJoints,
+        valetSavedLength: pat.valetSavedLength,
+        cumulativeWaste,
+        cumulativeTail
+      });
+    }
+  }
+
+  const producedByKey = new Map();
+  for (const bar of bars) {
+    for (const s of bar.partSpecs) {
+      producedByKey.set(s.key, (producedByKey.get(s.key) || 0) + 1);
+    }
+  }
+
+  const completeness = aggregated.map((item) => {
+    const produced = producedByKey.get(item.key) || 0;
+    return {
+      key: item.key,
+      length: item.length,
+      angleLeft: item.angleLeft,
+      angleRight: item.angleRight,
+      note: item.note || '',
+      required: item.qty,
+      produced,
+      diff: produced - item.qty
+    };
+  });
+
+  const totalBars = bars.length;
+  const totalStockLength = roundNum(totalBars * stockLength, 4);
+  const totalStockMeters = roundNum(totalStockLength / 1000, 4);
+  const totalUsefulLength = roundNum(bars.reduce((s, b) => s + b.usefulLength, 0), 4);
+  const grossWasteLength = roundNum(totalStockLength - totalUsefulLength, 4);
+  const kimPercent = totalStockLength > 0 ? (totalUsefulLength / totalStockLength) * 100 : 0;
+  const wastePercent = totalStockLength > 0 ? (grossWasteLength / totalStockLength) * 100 : 0;
+
+  const totalKerfLoss = roundNum(bars.reduce((s, b) => s + b.kerfLoss, 0), 4);
+  const totalTrimLoss = roundNum(totalBars * trim, 4);
+  const totalKerfAndTrimLoss = roundNum(totalKerfLoss + totalTrimLoss, 4);
+  const totalPhysicalTail = roundNum(bars.reduce((s, b) => s + b.tail, 0), 4);
+  const businessRemnantLength = roundNum(
+    bars.reduce((s, b) => s + (b.isBusinessRemnant ? b.tail : 0), 0),
+    4
+  );
+  const businessRemnantCount = bars.filter((b) => b.isBusinessRemnant).length;
+  const netWasteLength = roundNum(grossWasteLength - businessRemnantLength, 4);
+  const netWastePercent = totalStockLength > 0 ? (netWasteLength / totalStockLength) * 100 : 0;
+  const totalCuts = bars.reduce((s, b) => s + b.cuts, 0);
+  const totalValetJoints = bars.reduce((s, b) => s + b.valetJoints, 0);
+  const totalValetSavedLength = roundNum(bars.reduce((s, b) => s + b.valetSavedLength, 0), 4);
+
+  return {
+    params: {
+      stockLength,
+      kerf,
+      trim,
+      usableLength,
+      businessRemnantThreshold,
+      angledCuts: true,
+      profileHeight,
+      nestValet
+    },
+    solver: nestValet ? 'angled-valet' : 'angled',
+    patterns,
+    bars,
+    completeness,
+    metrics: {
+      totalBars,
+      totalStockLength,
+      totalStockMeters,
+      totalUsefulLength,
+      grossWasteLength,
+      kimPercent,
+      wastePercent,
+      totalKerfLoss,
+      totalTrimLoss,
+      totalKerfAndTrimLoss,
+      totalPhysicalTail,
+      businessRemnantLength,
+      businessRemnantCount,
+      netWasteLength,
+      netWastePercent,
+      totalCuts,
+      totalValetJoints,
+      totalValetSavedLength
+    }
+  };
+}
+
+/**
+ * Главная точка входа расчёта 1D-раскроя.
+ */
+function solveCutting(rawParts, params, options = {}) {
+  const paramValidation = validateCuttingParams(params);
+  if (!paramValidation.valid) {
+    throw new Error(paramValidation.errors.map((e) => e.message).join(' '));
+  }
+
+  const stockLength = Number(params.stockLength);
+  const kerf = Number(params.kerf);
+  const trim = Number(params.trim);
+  const businessRemnantThreshold = Number(params.businessRemnantThreshold);
+  const usableLength = paramValidation.usableLength;
+  const angledCuts = Boolean(params.angledCuts);
+
+  const partValidation = validatePartItems(rawParts, usableLength, params);
+  if (!partValidation.valid) {
+    throw new Error(partValidation.errors.map((e) => e.message).join(' '));
+  }
+
+  const aggregated = aggregatePartItems(rawParts, angledCuts);
+
+  if (angledCuts) {
+    return solveAngledCutting(aggregated, params);
+  }
+  const requiredMap = new Map(aggregated.map((p) => [p.length, p.qty]));
+  const noteMap = new Map(aggregated.map((p) => [p.length, p.note]));
+
+  let rawBars = [];
+  let solverUsed = 'exact-1';
+
+  if (aggregated.length === 1) {
+    rawBars = solveSingleLength(aggregated[0].length, aggregated[0].qty, usableLength, kerf);
+    solverUsed = 'exact-1';
+  } else if (aggregated.length === 2) {
+    const res = solveExactTwoLengths(
+      aggregated[0].length,
+      aggregated[0].qty,
+      aggregated[1].length,
+      aggregated[1].qty,
+      stockLength,
+      kerf,
+      trim,
+      businessRemnantThreshold,
+      options
+    );
+    rawBars = res.bars;
+    solverUsed = res.solver;
+  } else {
+    const res = solveHybridMultiLength(
+      aggregated,
+      stockLength,
+      kerf,
+      trim,
+      businessRemnantThreshold
+    );
+    rawBars = res.bars;
+    solverUsed = res.solver;
+  }
+
+  // Финальная страховка снятия излишков
+  const stripped = stripExcessParts(rawBars, requiredMap, stockLength, kerf, trim);
+  const finalBarsRaw = stripped.bars;
+
+  // Группировка хлыстов в уникальные схемы
+  const groupsMap = new Map();
+  for (const barParts of finalBarsRaw) {
+    const sorted = [...barParts].sort((a, b) => b - a);
+    const key = sorted.join(',');
+    if (!groupsMap.has(key)) {
+      const m = calculateBarMetrics(sorted, stockLength, kerf, trim, businessRemnantThreshold);
+      const countByLen = new Map();
+      for (const d of sorted) {
+        countByLen.set(d, (countByLen.get(d) || 0) + 1);
+      }
+      const partCounts = Array.from(countByLen.entries())
+        .map(([length, count]) => ({ length, count }))
+        .sort((a, b) => b.length - a.length);
+
+      groupsMap.set(key, {
+        key,
+        barCount: 0,
+        partCounts,
+        ...m
+      });
+    }
+    groupsMap.get(key).barCount += 1;
+  }
+
+  const patterns = Array.from(groupsMap.values())
+    .sort((a, b) => b.barCount - a.barCount || b.usefulLength - a.usefulLength)
+    .map((pat, idx) => ({
+      ...pat,
+      code: getPatternCode(idx),
+      patternIndex: idx
+    }));
+
+  // Формируем похлыстовую карту (1..N), сгруппированную по схемам
+  const bars = [];
+  let cumulativeWaste = 0;
+  let cumulativeTail = 0;
+  let barNumber = 0;
+
+  for (const pat of patterns) {
+    for (let i = 0; i < pat.barCount; i++) {
+      barNumber++;
+      cumulativeWaste = roundNum(cumulativeWaste + pat.wasteLength, 4);
+      cumulativeTail = roundNum(cumulativeTail + pat.tail, 4);
+      bars.push({
+        barNumber,
+        patternCode: pat.code,
+        patternIndex: pat.patternIndex,
+        parts: pat.parts,
+        partCounts: pat.partCounts,
+        usefulLength: pat.usefulLength,
+        cuts: pat.cuts,
+        kerfLoss: pat.kerfLoss,
+        tail: pat.tail,
+        isBusinessRemnant: pat.isBusinessRemnant,
+        wasteLength: pat.wasteLength,
+        cutPositions: pat.cutPositions,
+        segments: pat.segments,
+        trimLeft: pat.trimLeft,
+        trimRight: pat.trimRight,
+        cumulativeWaste,
+        cumulativeTail
+      });
+    }
+  }
+
+  // Контроль комплектности (отклонение обязано быть 0)
+  const producedMap = new Map();
+  for (const bar of bars) {
+    for (const d of bar.parts) {
+      producedMap.set(d, (producedMap.get(d) || 0) + 1);
+    }
+  }
+
+  const completeness = aggregated.map((item) => {
+    const produced = producedMap.get(item.length) || 0;
+    return {
+      length: item.length,
+      note: noteMap.get(item.length) || '',
+      required: item.qty,
+      produced,
+      diff: produced - item.qty
+    };
+  });
+
+  // Единая система формул метрик
+  const totalBars = bars.length;
+  const totalStockLength = roundNum(totalBars * stockLength, 4);
+  const totalStockMeters = roundNum(totalStockLength / 1000, 4);
+  const totalUsefulLength = roundNum(
+    aggregated.reduce((sum, item) => sum + item.length * item.qty, 0),
+    4
+  );
+  const grossWasteLength = roundNum(totalStockLength - totalUsefulLength, 4);
+  const kimPercent = totalStockLength > 0 ? (totalUsefulLength / totalStockLength) * 100 : 0;
+  const wastePercent = totalStockLength > 0 ? (grossWasteLength / totalStockLength) * 100 : 0;
+
+  const totalKerfLoss = roundNum(bars.reduce((s, b) => s + b.kerfLoss, 0), 4);
+  const totalTrimLoss = roundNum(totalBars * trim, 4);
+  const totalKerfAndTrimLoss = roundNum(totalKerfLoss + totalTrimLoss, 4);
+  const totalPhysicalTail = roundNum(bars.reduce((s, b) => s + b.tail, 0), 4);
+  const businessRemnantLength = roundNum(
+    bars.reduce((s, b) => s + (b.isBusinessRemnant ? b.tail : 0), 0),
+    4
+  );
+  const businessRemnantCount = bars.filter((b) => b.isBusinessRemnant).length;
+  const netWasteLength = roundNum(grossWasteLength - businessRemnantLength, 4);
+  const netWastePercent = totalStockLength > 0 ? (netWasteLength / totalStockLength) * 100 : 0;
+  const totalCuts = bars.reduce((s, b) => s + b.cuts, 0);
+
+  return {
+    params: {
+      stockLength,
+      kerf,
+      trim,
+      usableLength,
+      businessRemnantThreshold
+    },
+    solver: solverUsed,
+    patterns,
+    bars,
+    completeness,
+    metrics: {
+      totalBars,
+      totalStockLength,
+      totalStockMeters,
+      totalUsefulLength,
+      grossWasteLength,
+      kimPercent,
+      wastePercent,
+      totalKerfLoss,
+      totalTrimLoss,
+      totalKerfAndTrimLoss,
+      totalPhysicalTail,
+      businessRemnantLength,
+      businessRemnantCount,
+      netWasteLength,
+      netWastePercent,
+      totalCuts
+    }
+  };
+}
+
+  // === src/js/complexity.js ===
+/**
+ * Формальная оценка сложности распила.
+ * Факторы:
+ *  S — число уникальных схем раскроя;
+ *  D — число уникальных длин деталей.
+ */
+
+function evaluateComplexity(solution) {
+  const uniquePatterns = solution?.patterns?.length ?? 0;
+  const uniqueLengths = solution?.completeness?.length ?? 0;
+  const totalCuts = solution?.metrics?.totalCuts ?? 0;
+
+  let level = 'low';
+  let label = 'Низкая';
+  let badgeClass = 'badge-success';
+
+  if (uniquePatterns >= 5 || uniqueLengths >= 5) {
+    level = 'high';
+    label = 'Высокая';
+    badgeClass = 'badge-danger';
+  } else if (
+    (uniquePatterns >= 3 && uniquePatterns <= 4) ||
+    (uniqueLengths >= 3 && uniqueLengths <= 4)
+  ) {
+    level = 'medium';
+    label = 'Средняя';
+    badgeClass = 'badge-warning';
+  }
+
+  const description = `${uniquePatterns} схем(ы), ${uniqueLengths} типоразмер(а) упора, ${totalCuts} резов пилой`;
+
+  return {
+    level,
+    label,
+    badgeClass,
+    uniquePatterns,
+    uniqueLengths,
+    totalCuts,
+    description
+  };
+}
+
+  // === src/js/batchOptimizer.js ===
+/**
+ * Расчёт сводной таблицы комплектов 1..N, определение теоретического минимума
+ * лучшей одиночной схемы, глобального и локальных оптимумов.
+ */
+
+
+
+/**
+ * Оценивает минимально возможную отходность (%) лучшей одиночной схемы хлыста
+ * из данного набора длин деталей.
+ */
+function estimateTheoreticalMinWastePercent(aggregatedParts, stockLength, kerf, trim) {
+  const usableLength = stockLength - trim;
+  const lengths = aggregatedParts.map((p) => p.length);
+  let bestUseful = 0;
+
+  if (lengths.length === 1) {
+    const d0 = lengths[0];
+    let m = Math.floor((usableLength + kerf) / (d0 + kerf)) + 1;
+    while (m > 0 && !canFitParts(m * d0, m, usableLength, kerf)) m--;
+    bestUseful = m * d0;
+  } else if (lengths.length === 2) {
+    const pareto = generateParetoPatterns2(lengths[0], lengths[1], usableLength, kerf);
+    for (const p of pareto) {
+      if (p.useful > bestUseful) bestUseful = p.useful;
+    }
+  } else {
+    // Быстрый поиск самой плотной одиночной комбинации для 3+ длин
+    let steps = 0;
+    const maxSteps = 10000;
+    const dfs = (idx, curSum, curCount) => {
+      steps++;
+      if (steps > maxSteps) return;
+      if (curSum > bestUseful) bestUseful = curSum;
+      if (idx >= lengths.length) return;
+      const d = lengths[idx];
+      let maxTake = Math.floor((usableLength - curSum + kerf) / (d + kerf)) + 1;
+      while (maxTake > 0 && !canFitParts(curSum + maxTake * d, curCount + maxTake, usableLength, kerf)) {
+        maxTake--;
+      }
+      for (let t = maxTake; t >= 0; t--) {
+        dfs(idx + 1, curSum + t * d, curCount + t);
+        if (steps > maxSteps) break;
+      }
+    };
+    dfs(0, 0, 0);
+  }
+
+  if (stockLength <= 0) return 0;
+  return ((stockLength - bestUseful) / stockLength) * 100;
+}
+
+function finalizeBatchResult(rows, rangeMode, theoreticalMinWastePercent, autoTargetWastePercent) {
+  // Поиск глобального минимума отходности
+  let minWaste = Infinity;
+  let globalOptIdx = -1;
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].wastePercent < minWaste - 1e-6) {
+      minWaste = rows[i].wastePercent;
+      globalOptIdx = i;
+    }
+  }
+  if (globalOptIdx >= 0) {
+    rows[globalOptIdx].isGlobalOptimum = true;
+  }
+
+  // Поиск локальных оптимумов (строгий минимум относительно соседей)
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].isGlobalOptimum) continue;
+    const prevBetterOrEqual = i > 0 && rows[i - 1].wastePercent <= rows[i].wastePercent + 1e-6;
+    const nextBetterOrEqual = i < rows.length - 1 && rows[i + 1].wastePercent <= rows[i].wastePercent + 1e-6;
+    if (!prevBetterOrEqual && !nextBetterOrEqual && rows.length > 1) {
+      rows[i].isLocalOptimum = true;
+    }
+  }
+
+  return {
+    rangeMode,
+    computedSets: rows.length,
+    theoreticalMinWastePercent,
+    autoTargetWastePercent,
+    globalOptimumSet: globalOptIdx >= 0 ? rows[globalOptIdx].setCount : null,
+    rows
+  };
+}
+
+function buildBatchRow(aggregated, setCount, params, itemsPerSet, solverOptions) {
+  const scaledParts = aggregated.map((p) => ({
+    length: p.length,
+    qty: p.qty * setCount,
+    angleLeft: p.angleLeft,
+    angleRight: p.angleRight,
+    note: p.note
+  }));
+
+  const solution = solveCutting(scaledParts, params, solverOptions);
+  const complexity = evaluateComplexity(solution);
+
+  return {
+    setCount,
+    itemsTotal: itemsPerSet * setCount,
+    totalBars: solution.metrics.totalBars,
+    totalStockMeters: solution.metrics.totalStockMeters,
+    grossWasteLength: solution.metrics.grossWasteLength,
+    wastePercent: solution.metrics.wastePercent,
+    kimPercent: solution.metrics.kimPercent,
+    businessRemnantLength: solution.metrics.businessRemnantLength,
+    complexity,
+    solution,
+    isGlobalOptimum: false,
+    isLocalOptimum: false
+  };
+}
+
+/**
+ * Просчитывает сводную таблицу комплектов 1..N (синхронно, для тестов и малых партий).
+ */
+function optimizeBatches(baseParts, params, options = {}) {
+  const paramValidation = validateCuttingParams(params);
+  if (!paramValidation.valid) {
+    throw new Error(paramValidation.errors.map((e) => e.message).join(' '));
+  }
+
+  const partValidation = validatePartItems(baseParts, paramValidation.usableLength, params);
+  if (!partValidation.valid) {
+    throw new Error(partValidation.errors.map((e) => e.message).join(' '));
+  }
+
+  const aggregated = aggregatePartItems(baseParts, Boolean(params?.angledCuts));
+  const rangeMode = options.rangeMode === 'manual' ? 'manual' : 'auto';
+  const manualMaxSets = Math.max(1, Math.min(100, Math.round(Number(options.manualMaxSets) || 25)));
+  const itemsPerSet = Number(options.itemsPerSet) || aggregated.reduce((s, p) => s + p.qty, 0);
+
+  const theoreticalMinWastePercent = estimateTheoreticalMinWastePercent(
+    aggregated,
+    Number(params.stockLength),
+    Number(params.kerf),
+    Number(params.trim)
+  );
+  const autoTargetWastePercent = theoreticalMinWastePercent + 0.25;
+
+  const minAutoSets = 15;
+  const maxAutoSets = 50;
+  const hardLimit = rangeMode === 'manual' ? manualMaxSets : maxAutoSets;
+  const solverOptions = { maxIterations: 30000, timeLimitMs: 12 };
+
+  const rows = [];
+  let firstTargetHitSet = null;
+
+  for (let setCount = 1; setCount <= hardLimit; setCount++) {
+    const row = buildBatchRow(aggregated, setCount, params, itemsPerSet, solverOptions);
+    rows.push(row);
+
+    if (rangeMode === 'auto') {
+      if (firstTargetHitSet === null && row.wastePercent <= autoTargetWastePercent + 1e-6) {
+        firstTargetHitSet = setCount;
+      }
+      if (firstTargetHitSet !== null && setCount >= Math.max(minAutoSets, firstTargetHitSet + 1)) {
+        break;
+      }
+    }
+  }
+
+  return finalizeBatchResult(rows, rangeMode, theoreticalMinWastePercent, autoTargetWastePercent);
+}
+
+/**
+ * Асинхронный чанковый расчёт сводной таблицы комплектов 1..N.
+ * Не блокирует поток UI даже на больших партиях (до 100 комплектов) и поддерживает отмену.
+ */
+async function optimizeBatchesAsync(baseParts, params, options = {}) {
+  const paramValidation = validateCuttingParams(params);
+  if (!paramValidation.valid) {
+    throw new Error(paramValidation.errors.map((e) => e.message).join(' '));
+  }
+
+  const partValidation = validatePartItems(baseParts, paramValidation.usableLength, params);
+  if (!partValidation.valid) {
+    throw new Error(partValidation.errors.map((e) => e.message).join(' '));
+  }
+
+  const aggregated = aggregatePartItems(baseParts, Boolean(params?.angledCuts));
+  const rangeMode = options.rangeMode === 'manual' ? 'manual' : 'auto';
+  const manualMaxSets = Math.max(1, Math.min(100, Math.round(Number(options.manualMaxSets) || 25)));
+  const itemsPerSet = Number(options.itemsPerSet) || aggregated.reduce((s, p) => s + p.qty, 0);
+  const signal = options.signal || null;
+  const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
+  const chunkBudgetMs = options.chunkBudgetMs || 14;
+
+  const theoreticalMinWastePercent = estimateTheoreticalMinWastePercent(
+    aggregated,
+    Number(params.stockLength),
+    Number(params.kerf),
+    Number(params.trim)
+  );
+  const autoTargetWastePercent = theoreticalMinWastePercent + 0.25;
+
+  const minAutoSets = 15;
+  const maxAutoSets = 50;
+  const hardLimit = rangeMode === 'manual' ? manualMaxSets : maxAutoSets;
+  const solverOptions = { maxIterations: 30000, timeLimitMs: 12 };
+
+  const rows = [];
+  let firstTargetHitSet = null;
+  let setCount = 1;
+
+  while (setCount <= hardLimit) {
+    if (signal && signal.aborted) return null;
+
+    const chunkStart = performance.now();
+    while (setCount <= hardLimit) {
+      if (signal && signal.aborted) return null;
+
+      const row = buildBatchRow(aggregated, setCount, params, itemsPerSet, solverOptions);
+      rows.push(row);
+
+      let shouldStop = false;
+      if (rangeMode === 'auto') {
+        if (firstTargetHitSet === null && row.wastePercent <= autoTargetWastePercent + 1e-6) {
+          firstTargetHitSet = setCount;
+        }
+        if (firstTargetHitSet !== null && setCount >= Math.max(minAutoSets, firstTargetHitSet + 1)) {
+          shouldStop = true;
+        }
+      }
+
+      setCount++;
+      if (shouldStop) {
+        setCount = hardLimit + 1;
+        break;
+      }
+
+      if (performance.now() - chunkStart >= chunkBudgetMs) {
+        break;
+      }
+    }
+
+    if (onProgress && setCount <= hardLimit) {
+      onProgress({ current: rows.length, total: hardLimit, rangeMode });
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  }
+
+  if (signal && signal.aborted) return null;
+  return finalizeBatchResult(rows, rangeMode, theoreticalMinWastePercent, autoTargetWastePercent);
+}
+
+  // === src/js/svgRenderer.js ===
+/**
+ * Векторный SVG-рендерер схем раскроя и похлыстовой карты партии.
+ * Включает:
+ *  - масштабную линейку 0..L_хлыста с шагом 200 мм;
+ *  - легенду цветов по длинам деталей;
+ *  - штриховку делового остатка (зелёная) и безвозвратного отхода (красная), а также торцовки;
+ *  - защиту от наложений подписей сегментов (< 42 px -> выноска) и координат (< 34 px -> смещение);
+ *  - разбиение режима «Все хлысты партии» на блоки по 22 хлыста.
+ */
+
+const SVG_WIDTH = 960;
+const MARGIN_LEFT = 28;
+const MARGIN_RIGHT = 28;
+const DRAW_WIDTH = SVG_WIDTH - MARGIN_LEFT - MARGIN_RIGHT; // 904 px
+const MIN_SEGMENT_LABEL_PX = 42;
+const MIN_COORD_DIST_PX = 34;
+const BARS_PER_BLOCK = 22;
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function fmtNum(v) {
+  if (Number.isInteger(v)) return String(v);
+  return String(Math.round(v * 100) / 100);
+}
+
+/**
+ * Строит карту цветов для уникальных длин деталей решения.
+ */
+function buildLengthColorMap(solution) {
+  const map = new Map();
+  solution.completeness.forEach((c, idx) => {
+    const col = getPartColor(idx);
+    if (c.key) map.set(c.key, col);
+    if (!map.has(c.length)) map.set(c.length, col);
+  });
+  return map;
+}
+
+/**
+ * Общие SVG-паттерны штриховки (деловой остаток, отход, торцовка).
+ */
+function renderSvgDefs(uidPrefix) {
+  return `
+  <defs>
+    <pattern id="${uidPrefix}-hatch-waste" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#FEE2E2"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#DC2626" stroke-width="2" stroke-opacity="0.55"/>
+    </pattern>
+    <pattern id="${uidPrefix}-hatch-business" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#DCFCE7"/>
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#16A34A" stroke-width="2" stroke-opacity="0.6"/>
+    </pattern>
+    <pattern id="${uidPrefix}-hatch-trim" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+      <rect width="6" height="6" fill="#E2E8F0"/>
+      <line x1="0" y1="0" x2="0" y2="6" stroke="#64748B" stroke-width="1.5"/>
+    </pattern>
+  </defs>`;
+}
+
+/**
+ * Рендер HTML-легенды цветов деталей + обозначений пропила и остатков.
+ */
+function renderLegendHtml(solution, colorMap) {
+  const isAngled = Boolean(solution.params.angledCuts);
+  const itemsHtml = solution.completeness
+    .map((item) => {
+      const col = (item.key && colorMap.get(item.key)) || colorMap.get(item.length) || getPartColor(0);
+      const angleBadge = isAngled
+        ? ` <span style="color:var(--text-muted);font-weight:500;">(${fmtNum(item.angleLeft ?? 90)}°/${fmtNum(item.angleRight ?? 90)}°)</span>`
+        : '';
+      return `<span class="svg-legend-item">
+        <span class="svg-legend-swatch" style="background:${col.fill};border-color:${col.border};"></span>
+        <span><strong>${fmtNum(item.length)} мм</strong>${angleBadge} — ${item.required} шт.</span>
+      </span>`;
+    })
+    .join('');
+
+  const threshold = solution.params.businessRemnantThreshold;
+  const kerf = solution.params.kerf;
+  const trim = solution.params.trim;
+
+  return `<div class="svg-legend">
+    ${itemsHtml}
+    <span class="svg-legend-item">
+      <span class="svg-legend-swatch swatch-kerf"></span>
+      <span>Пропил (${fmtNum(kerf)} мм)</span>
+    </span>
+    ${trim > 0 ? `<span class="svg-legend-item">
+      <span class="svg-legend-swatch swatch-trim"></span>
+      <span>Торцовка (${fmtNum(trim)} мм)</span>
+    </span>` : ''}
+    <span class="svg-legend-item">
+      <span class="svg-legend-swatch swatch-business"></span>
+      <span>Деловой остаток (≥ ${fmtNum(threshold)} мм)</span>
+    </span>
+    <span class="svg-legend-item">
+      <span class="svg-legend-swatch swatch-waste"></span>
+      <span>Безвозвратный остаток (&lt; ${fmtNum(threshold)} мм)</span>
+    </span>
+  </div>`;
+}
+
+/**
+ * Рендер масштабной линейки от 0 до L_хлыста с шагом 200 мм.
+ */
+function renderRulerSvg(stockLength, yPos) {
+  const scale = DRAW_WIDTH / stockLength;
+  const ticks = [];
+  for (let mm = 0; mm <= stockLength; mm += 200) {
+    ticks.push(mm);
+  }
+  if (ticks[ticks.length - 1] !== stockLength) {
+    ticks.push(stockLength);
+  }
+
+  let out = `<g class="svg-ruler">`;
+  out += `<line x1="${MARGIN_LEFT}" y1="${yPos}" x2="${MARGIN_LEFT + DRAW_WIDTH}" y2="${yPos}" stroke="#64748B" stroke-width="1"/>`;
+
+  let lastLabelX = -100;
+  for (let i = 0; i < ticks.length; i++) {
+    const mm = ticks[i];
+    const x = MARGIN_LEFT + mm * scale;
+    const isEnd = i === ticks.length - 1;
+    out += `<line x1="${x.toFixed(2)}" y1="${yPos - 5}" x2="${x.toFixed(2)}" y2="${yPos + 2}" stroke="#64748B" stroke-width="1"/>`;
+
+    // Защита от наложения последнего деления на предпоследнее
+    const dist = x - lastLabelX;
+    if (dist >= 28 || (isEnd && dist >= 22)) {
+      const anchor = i === 0 ? 'start' : (isEnd ? 'end' : 'middle');
+      out += `<text x="${x.toFixed(2)}" y="${yPos - 8}" text-anchor="${anchor}" font-size="10" fill="#475569" font-family="system-ui, -apple-system, sans-serif">${fmtNum(mm)}</text>`;
+      lastLabelX = x;
+    }
+  }
+  out += `</g>`;
+  return out;
+}
+
+/**
+ * Рендер одного хлыста с сегментами, пропилами, торцовкой, остатком, выносками и координатами резов.
+ */
+function renderSingleBarGraphic(barData, stockLength, kerf, colorMap, uidPrefix, yBar, barHeight, showCoords) {
+  const scale = DRAW_WIDTH / stockLength;
+  let out = '';
+
+  // Контур всего хлыста
+  out += `<rect x="${MARGIN_LEFT}" y="${yBar}" width="${DRAW_WIDTH}" height="${barHeight}" fill="#F8FAFC" stroke="#1F3864" stroke-width="1.2" rx="2"/>`;
+
+  // Торцовка слева
+  if (barData.trimLeft > 0) {
+    const wLeft = Math.max(2, barData.trimLeft * scale);
+    out += `<rect x="${MARGIN_LEFT}" y="${yBar}" width="${wLeft.toFixed(2)}" height="${barHeight}" fill="url(#${uidPrefix}-hatch-trim)" stroke="#64748B" stroke-width="0.6">
+      <title>Торцовка слева: ${fmtNum(barData.trimLeft)} мм</title>
+    </rect>`;
+  }
+
+  // Торцовка справа
+  if (barData.trimRight > 0) {
+    const wRight = Math.max(2, barData.trimRight * scale);
+    const xRight = MARGIN_LEFT + DRAW_WIDTH - wRight;
+    out += `<rect x="${xRight.toFixed(2)}" y="${yBar}" width="${wRight.toFixed(2)}" height="${barHeight}" fill="url(#${uidPrefix}-hatch-trim)" stroke="#64748B" stroke-width="0.6">
+      <title>Торцовка справа: ${fmtNum(barData.trimRight)} мм</title>
+    </rect>`;
+  }
+
+  // Сегменты деталей и пропилы
+  const narrowCallouts = [];
+  const segments = barData.segments || [];
+
+  // Предварительный расчёт визуальных координат полигонов для режима «Резы под углом»:
+  // Визуальный наклон каждого реза определяется ТОЛЬКО его углом (dx = barHeight * tan(|90° - α|))
+  // и НЕ искажается от изменения высоты профиля H, при этом стыки валетом идеально сопрягаются.
+  const angledCoords = [];
+  const hasAngled = segments.some((s) => s.topL !== undefined && s.botL !== undefined);
+
+  if (hasAngled) {
+    const calcVisDelta = (angleDeg, segWidthPx) => {
+      const diff = Math.abs(90 - angleDeg);
+      if (diff < 0.05) return 0;
+      const raw = barHeight * Math.tan((diff * Math.PI) / 180);
+      return Math.min(raw, Math.max(0, segWidthPx * 0.46));
+    };
+
+    const kerfPx = kerf > 0 ? Math.max(1.6, kerf * scale) : 0;
+
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const wPx = seg.length * scale;
+      const xStart = MARGIN_LEFT + seg.start * scale;
+      const xEnd = MARGIN_LEFT + seg.end * scale;
+      const dL = calcVisDelta(seg.aL, wPx);
+      const dR = calcVisDelta(seg.aR, wPx);
+
+      const xTL = seg.aL <= 90 ? xStart + dL : xStart;
+      const xBL = seg.aL > 90 ? xStart + dL : xStart;
+      const xTR = seg.aR <= 90 ? xEnd - dR : xEnd;
+      const xBR = seg.aR > 90 ? xEnd - dR : xEnd;
+
+      angledCoords.push({ xTL, xTR, xBR, xBL, dL, dR });
+    }
+
+    // Точное сопряжение стыков валетом по средней линии стыка с сохранением истинного угла
+    for (let i = 1; i < segments.length; i++) {
+      const seg = segments[i];
+      if (!seg.isValetWithPrev) continue;
+      const prevSeg = segments[i - 1];
+      const prevC = angledCoords[i - 1];
+      const currC = angledCoords[i];
+
+      const dJoint = Math.min(prevC.dR, currC.dL);
+      const midPrevMm = (prevSeg.topR + prevSeg.botR) / 2;
+      const midPrevX = MARGIN_LEFT + midPrevMm * scale;
+      const halfD = dJoint / 2;
+
+      if (prevSeg.aR <= 90) {
+        // Наклон '\': верх левее, низ правее
+        prevC.xTR = midPrevX - halfD;
+        prevC.xBR = midPrevX + halfD;
+        currC.xTL = prevC.xTR + kerfPx;
+        currC.xBL = prevC.xBR + kerfPx;
+      } else {
+        // Наклон '/': верх правее, низ левее
+        prevC.xTR = midPrevX + halfD;
+        prevC.xBR = midPrevX - halfD;
+        currC.xTL = prevC.xTR + kerfPx;
+        currC.xBL = prevC.xBR + kerfPx;
+      }
+    }
+  }
+
+  for (let i = 0; i < segments.length; i++) {
+    const seg = segments[i];
+    const x = MARGIN_LEFT + seg.start * scale;
+    const w = seg.length * scale;
+    const col = (seg.key && colorMap.get(seg.key)) || colorMap.get(seg.length) || getPartColor(0);
+    const isAngledSeg = seg.topL !== undefined && seg.botL !== undefined;
+
+    if (isAngledSeg) {
+      const c = angledCoords[i];
+      const xTL = c.xTL;
+      const xTR = c.xTR;
+      const xBR = c.xBR;
+      const xBL = c.xBL;
+      const pts = `${xTL.toFixed(2)},${yBar} ${xTR.toFixed(2)},${yBar} ${xBR.toFixed(2)},${yBar + barHeight} ${xBL.toFixed(2)},${yBar + barHeight}`;
+      const angleText = `${fmtNum(seg.angleLeft)}°/${fmtNum(seg.angleRight)}°${seg.flipped ? ' (валет ↻)' : ''}`;
+
+      out += `<polygon points="${pts}" fill="${col.fill}" stroke="${col.border}" stroke-width="0.9">
+        <title>Деталь ${fmtNum(seg.length)} мм [${angleText}] (${fmtNum(seg.start)}–${fmtNum(seg.end)} мм)</title>
+      </polygon>`;
+
+      // Левый косой рез первой детали
+      if (i === 0 && Math.abs(seg.aL - 90) > 0.05) {
+        out += `<line x1="${xTL.toFixed(2)}" y1="${yBar}" x2="${xBL.toFixed(2)}" y2="${yBar + barHeight}" stroke="#0F172A" stroke-width="1.8" opacity="0.9"/>`;
+      }
+      // Правый рез детали (прямой или под углом)
+      const hasCutAfter = i < segments.length - 1 || !barData.isExactFit;
+      if (hasCutAfter && kerf > 0) {
+        out += `<line x1="${xTR.toFixed(2)}" y1="${yBar}" x2="${xBR.toFixed(2)}" y2="${yBar + barHeight}" stroke="#0F172A" stroke-width="1.8" opacity="0.9">
+          <title>Рез ${fmtNum(seg.aR)}° (пропил ${fmtNum(kerf)} мм)</title>
+        </line>`;
+      }
+
+      const minEdgeW = Math.min(Math.abs(xTR - xTL), Math.abs(xBR - xBL));
+      const cx = (xTL + xTR + xBL + xBR) / 4;
+      if (Math.max(minEdgeW, w * 0.7) >= MIN_SEGMENT_LABEL_PX) {
+        if (barHeight >= 30 && w >= 78) {
+          out += `<text x="${cx.toFixed(2)}" y="${(yBar + barHeight / 2 - 1).toFixed(2)}" text-anchor="middle" font-size="11" font-weight="700" fill="${col.text}" font-family="system-ui, -apple-system, sans-serif">${fmtNum(seg.length)}</text>`;
+          out += `<text x="${cx.toFixed(2)}" y="${(yBar + barHeight / 2 + 10).toFixed(2)}" text-anchor="middle" font-size="8.5" font-weight="500" fill="${col.text}" opacity="0.9" font-family="system-ui, -apple-system, sans-serif">${fmtNum(seg.angleLeft)}°/${fmtNum(seg.angleRight)}°${seg.flipped ? ' ↻' : ''}</text>`;
+        } else {
+          out += `<text x="${cx.toFixed(2)}" y="${(yBar + barHeight / 2 + 4).toFixed(2)}" text-anchor="middle" font-size="${barHeight >= 30 ? 11 : 9.5}" font-weight="600" fill="${col.text}" font-family="system-ui, -apple-system, sans-serif">${fmtNum(seg.length)}</text>`;
+        }
+      } else if (showCoords) {
+        narrowCallouts.push({ cx, label: fmtNum(seg.length) });
+      }
+    } else {
+      out += `<rect x="${x.toFixed(2)}" y="${yBar}" width="${w.toFixed(2)}" height="${barHeight}" fill="${col.fill}" stroke="${col.border}" stroke-width="0.8">
+        <title>Деталь ${fmtNum(seg.length)} мм (${fmtNum(seg.start)}–${fmtNum(seg.end)} мм)</title>
+      </rect>`;
+
+      // Защита от наложений: если ширина сегмента < 42 px, не рисуем текст внутри
+      if (w >= MIN_SEGMENT_LABEL_PX) {
+        const cx = x + w / 2;
+        const cy = yBar + barHeight / 2 + 4;
+        out += `<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" text-anchor="middle" font-size="${barHeight >= 30 ? 11.5 : 10}" font-weight="600" fill="${col.text}" font-family="system-ui, -apple-system, sans-serif">${fmtNum(seg.length)}</text>`;
+      } else if (showCoords) {
+        narrowCallouts.push({
+          cx: x + w / 2,
+          label: fmtNum(seg.length)
+        });
+      }
+
+      // Отрисовка пропила после детали (если он есть)
+      const hasCutAfter = i < segments.length - 1 || !barData.isExactFit;
+      if (hasCutAfter && kerf > 0) {
+        const kx = MARGIN_LEFT + seg.end * scale;
+        const kw = Math.max(1.5, kerf * scale);
+        out += `<rect x="${kx.toFixed(2)}" y="${yBar}" width="${kw.toFixed(2)}" height="${barHeight}" fill="#0F172A" opacity="0.85">
+          <title>Пропил ${fmtNum(kerf)} мм на отметке ${fmtNum(seg.end)} мм</title>
+        </rect>`;
+      }
+    }
+  }
+
+  // Выноски над хлыстом для узких сегментов (< 42 px)
+  if (narrowCallouts.length > 0) {
+    let lastCalloutX = -100;
+    let level = 0;
+    for (const c of narrowCallouts) {
+      if (c.cx - lastCalloutX < 34) {
+        level = (level + 1) % 2;
+      } else {
+        level = 0;
+      }
+      const labelY = yBar - 7 - level * 11;
+      out += `<line x1="${c.cx.toFixed(2)}" y1="${yBar}" x2="${c.cx.toFixed(2)}" y2="${(labelY + 2).toFixed(2)}" stroke="#1F3864" stroke-width="0.8"/>`;
+      out += `<text x="${c.cx.toFixed(2)}" y="${labelY.toFixed(2)}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1F3864" font-family="system-ui, -apple-system, sans-serif">${escapeXml(c.label)}</text>`;
+      lastCalloutX = c.cx;
+    }
+  }
+
+  // Остаток (хвост)
+  if (barData.tail > 0) {
+    const tailStartMm = stockLength - barData.trimRight - barData.tail;
+    const tx = MARGIN_LEFT + tailStartMm * scale;
+    const tw = barData.tail * scale;
+    const fillPattern = barData.isBusinessRemnant
+      ? `url(#${uidPrefix}-hatch-business)`
+      : `url(#${uidPrefix}-hatch-waste)`;
+    const strokeCol = barData.isBusinessRemnant ? '#15803D' : '#B91C1C';
+    const textCol = barData.isBusinessRemnant ? '#14532D' : '#7F1D1D';
+    const titlePrefix = barData.isBusinessRemnant ? 'Деловой остаток' : 'Остаток (отход)';
+
+    out += `<rect x="${tx.toFixed(2)}" y="${yBar}" width="${tw.toFixed(2)}" height="${barHeight}" fill="${fillPattern}" stroke="${strokeCol}" stroke-width="0.9">
+      <title>${titlePrefix}: ${fmtNum(barData.tail)} мм</title>
+    </rect>`;
+
+    if (tw >= MIN_SEGMENT_LABEL_PX) {
+      const cx = tx + tw / 2;
+      const cy = yBar + barHeight / 2 + 4;
+      out += `<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" text-anchor="middle" font-size="${barHeight >= 30 ? 10.5 : 9.5}" font-weight="700" fill="${textCol}" font-family="system-ui, -apple-system, sans-serif">${fmtNum(barData.tail)}</text>`;
+    }
+  }
+
+  // Накопительные координаты резов под хлыстом с защитой от наложений (< 34 px)
+  if (showCoords) {
+    const coordPoints = [];
+    const seen = new Set();
+
+    const addCoord = (mm, isEndMark = false) => {
+      const key = fmtNum(mm);
+      if (seen.has(key)) return;
+      seen.add(key);
+      coordPoints.push({
+        mm,
+        label: key,
+        x: MARGIN_LEFT + mm * scale,
+        isEndMark
+      });
+    };
+
+    addCoord(0, true);
+    for (const pos of barData.cutPositions || []) {
+      addCoord(pos, false);
+    }
+    addCoord(stockLength, true);
+    coordPoints.sort((a, b) => a.x - b.x);
+
+    // Распределяем подписи по 2 строкам (yRow0 / yRow1) и при необходимости сдвигаем левую при сближении < 34 px
+    const yRow0 = yBar + barHeight + 14;
+    const yRow1 = yBar + barHeight + 27;
+
+    const placed = coordPoints.map((pt) => ({
+      ...pt,
+      drawX: pt.x,
+      row: 0,
+      anchor: pt.mm === 0 ? 'start' : (pt.mm === stockLength ? 'end' : 'middle')
+    }));
+
+    for (let i = 1; i < placed.length; i++) {
+      const prev = placed[i - 1];
+      const curr = placed[i];
+      if (curr.x - prev.x < MIN_COORD_DIST_PX) {
+        // Если текущий — конечная отметка (например 2800), смещаем предыдущую (например 2744) вниз и влево
+        if (curr.isEndMark && prev.row === 0) {
+          prev.row = 1;
+          prev.drawX = Math.max(MARGIN_LEFT + 14, prev.x - 6);
+        } else {
+          curr.row = prev.row === 0 ? 1 : 0;
+        }
+      }
+    }
+
+    // Дополнительная проверка конфликтов внутри строки 1
+    let lastRow1X = -100;
+    for (const pt of placed) {
+      if (pt.row === 1) {
+        if (pt.drawX - lastRow1X < MIN_COORD_DIST_PX) {
+          pt.drawX = lastRow1X + MIN_COORD_DIST_PX;
+        }
+        lastRow1X = pt.drawX;
+      }
+    }
+
+    for (const pt of placed) {
+      const yText = pt.row === 0 ? yRow0 : yRow1;
+      const tickEnd = pt.row === 0 ? yBar + barHeight + 4 : yBar + barHeight + 16;
+      const color = pt.isEndMark ? '#64748B' : '#1F3864';
+      const weight = pt.isEndMark ? '500' : '700';
+
+      out += `<line x1="${pt.x.toFixed(2)}" y1="${yBar + barHeight}" x2="${pt.x.toFixed(2)}" y2="${tickEnd}" stroke="${color}" stroke-width="0.8" stroke-dasharray="${pt.row === 1 ? '2,1' : 'none'}"/>`;
+      if (Math.abs(pt.drawX - pt.x) > 1) {
+        out += `<line x1="${pt.x.toFixed(2)}" y1="${tickEnd}" x2="${pt.drawX.toFixed(2)}" y2="${tickEnd}" stroke="${color}" stroke-width="0.7"/>`;
+      }
+      out += `<text x="${pt.drawX.toFixed(2)}" y="${yText}" text-anchor="${pt.anchor}" font-size="10" font-weight="${weight}" fill="${color}" font-family="system-ui, -apple-system, sans-serif">${escapeXml(pt.label)}</text>`;
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Рендер в режиме «Схемы раскроя» (по карточке на каждую уникальную схему).
+ */
+function renderPatternsSvgView(solution, uidPrefix = 'pat') {
+  const colorMap = buildLengthColorMap(solution);
+  const { stockLength, kerf } = solution.params;
+  const legendHtml = renderLegendHtml(solution, colorMap);
+
+  const cardsHtml = solution.patterns
+    .map((pat, idx) => {
+      const hasNarrow = (pat.segments || []).some(
+        (seg) => seg.length * (DRAW_WIDTH / stockLength) < MIN_SEGMENT_LABEL_PX
+      );
+      const rulerY = 20;
+      const barY = hasNarrow ? 50 : 32;
+      const barHeight = 36;
+      const svgHeight = barY + barHeight + 36;
+
+      const compositionStr = pat.partCounts
+        .map((c) => {
+          const ang = solution.params.angledCuts
+            ? ` [${fmtNum(c.angleLeft ?? 90)}°/${fmtNum(c.angleRight ?? 90)}°]`
+            : '';
+          return `${c.count}×${fmtNum(c.length)}${ang}`;
+        })
+        .join(' + ');
+
+      const valetTag = pat.valetJoints > 0
+        ? `<span class="badge badge-info">Валет: ${pat.valetJoints} (−${fmtNum(pat.valetSavedLength)} мм)</span>`
+        : '';
+
+      const tailTag = pat.tail > 0
+        ? (pat.isBusinessRemnant
+          ? `<span class="badge badge-success">Деловой ост.: ${fmtNum(pat.tail)} мм</span>`
+          : `<span class="badge badge-neutral">Остаток: ${fmtNum(pat.tail)} мм</span>`)
+        : `<span class="badge badge-success">Вплотную (0 мм)</span>`;
+
+      const svg = `<svg class="cutting-svg" viewBox="0 0 ${SVG_WIDTH} ${svgHeight}" width="100%" preserveAspectRatio="xMidYMin meet" role="img" aria-label="${escapeXml(pat.code)}">
+        ${renderSvgDefs(`${uidPrefix}-${idx}`)}
+        ${renderRulerSvg(stockLength, rulerY)}
+        ${renderSingleBarGraphic(pat, stockLength, kerf, colorMap, `${uidPrefix}-${idx}`, barY, barHeight, true)}
+      </svg>`;
+
+      return `<div class="svg-pattern-card break-avoid">
+        <div class="svg-pattern-header">
+          <div class="svg-pattern-title">
+            <strong>${escapeXml(pat.code)}</strong>
+            <span class="badge badge-primary">× ${pat.barCount} хлыст.</span>
+            <span class="svg-pattern-comp">${escapeXml(compositionStr)}</span>
+          </div>
+          <div class="svg-pattern-meta">
+            <span>Полезно: <strong>${fmtNum(pat.usefulLength)} мм</strong></span>
+            <span>Пропилы: <strong>${fmtNum(pat.kerfLoss)} мм</strong> (${pat.cuts} шт.)</span>
+            ${valetTag}
+            ${tailTag}
+            <span>Отход: <strong>${pat.wastePercent.toFixed(2)}%</strong></span>
+          </div>
+        </div>
+        <div class="svg-canvas-wrap">${svg}</div>
+      </div>`;
+    })
+    .join('');
+
+  return `${legendHtml}<div class="svg-patterns-list">${cardsHtml}</div>`;
+}
+
+/**
+ * Рендер в режиме «Все хлысты партии» с разбиением на блоки по 22 хлыста.
+ */
+function renderAllBarsSvgView(solution, uidPrefix = 'bars') {
+  const colorMap = buildLengthColorMap(solution);
+  const { stockLength, kerf } = solution.params;
+  const legendHtml = renderLegendHtml(solution, colorMap);
+
+  const blocks = [];
+  for (let start = 0; start < solution.bars.length; start += BARS_PER_BLOCK) {
+    blocks.push(solution.bars.slice(start, start + BARS_PER_BLOCK));
+  }
+
+  const blocksHtml = blocks
+    .map((blockBars, bIdx) => {
+      const fromNum = blockBars[0].barNumber;
+      const toNum = blockBars[blockBars.length - 1].barNumber;
+
+      const rowHeight = 28;
+      const barHeight = 20;
+      const rulerY = 20;
+      const startY = 30;
+      const svgHeight = startY + blockBars.length * rowHeight + 12;
+
+      let rowsSvg = '';
+      blockBars.forEach((bar, idx) => {
+        const y = startY + idx * rowHeight;
+        // Подпись номера хлыста слева
+        rowsSvg += `<text x="${MARGIN_LEFT - 6}" y="${y + 14}" text-anchor="end" font-size="10" font-weight="600" fill="#1F3864" font-family="system-ui, -apple-system, sans-serif">#${bar.barNumber}</text>`;
+        rowsSvg += renderSingleBarGraphic(
+          bar,
+          stockLength,
+          kerf,
+          colorMap,
+          `${uidPrefix}-${bIdx}`,
+          y,
+          barHeight,
+          false
+        );
+      });
+
+      const svg = `<svg class="cutting-svg" viewBox="0 0 ${SVG_WIDTH} ${svgHeight}" width="100%" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Хлысты ${fromNum}–${toNum}">
+        ${renderSvgDefs(`${uidPrefix}-${bIdx}`)}
+        ${renderRulerSvg(stockLength, rulerY)}
+        ${rowsSvg}
+      </svg>`;
+
+      return `<div class="svg-pattern-card break-avoid">
+        <div class="svg-pattern-header">
+          <div class="svg-pattern-title">
+            <strong>Хлысты ${fromNum}–${toNum}</strong>
+            <span class="badge badge-neutral">всего в блоке: ${blockBars.length} шт.</span>
+          </div>
+          <div class="svg-pattern-meta">
+            <span>Длина хлыста: <strong>${fmtNum(stockLength)} мм</strong></span>
+            <span>Пропил: <strong>${fmtNum(kerf)} мм</strong></span>
+          </div>
+        </div>
+        <div class="svg-canvas-wrap">${svg}</div>
+      </div>`;
+    })
+    .join('');
+
+  return `${legendHtml}<div class="svg-patterns-list">${blocksHtml}</div>`;
+}
+
+  // === src/js/reportExport.js ===
+/**
+ * Подготовка печатного отчёта (PDF через @media print) и экспорт в CSV (UTF-8 с BOM, разделитель ';').
+ */
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function csvCell(val) {
+  const s = String(val ?? '');
+  if (s.includes(';') || s.includes('"') || s.includes('\n')) {
+    return `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+}
+
+function fmtNumRu(val, decimals = 2) {
+  if (!Number.isFinite(val)) return '0';
+  return val.toFixed(decimals).replace('.', ',');
+}
+
+function fmtMm(val) {
+  if (Number.isInteger(val)) return String(val);
+  return String(Math.round(val * 100) / 100).replace('.', ',');
+}
+
+function formatDateNow() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/**
+ * Формирование текста CSV (UTF-8 с BOM) для Excel.
+ */
+function buildCsvContent(solution, complexity, meta = {}) {
+  const m = solution.metrics;
+  const p = solution.params;
+  const rows = [];
+
+  rows.push(['ОТЧЁТ ПО ЛИНЕЙНОМУ РАСКРОЮ ПОГОНАЖНЫХ ИЗДЕЛИЙ']);
+  rows.push(['Дата формирования', formatDateNow()]);
+  rows.push(['Тип изделия', meta.productTitle || '—']);
+  if (meta.subtitle) rows.push(['Партия / режим', meta.subtitle]);
+  rows.push([]);
+
+  rows.push(['ПАРАМЕТРЫ И KPI']);
+  rows.push(['Длина хлыста (мм)', fmtMm(p.stockLength)]);
+  rows.push(['Ширина пропила (мм)', fmtMm(p.kerf)]);
+  rows.push(['Торцовка (мм)', fmtMm(p.trim)]);
+  rows.push(['Рабочая длина хлыста (мм)', fmtMm(p.usableLength)]);
+  rows.push(['Порог делового остатка (мм)', fmtMm(p.businessRemnantThreshold)]);
+  if (p.angledCuts) {
+    rows.push(['Резы под углом', 'Да']);
+    rows.push(['Высота профиля (мм)', fmtMm(p.profileHeight)]);
+    rows.push(['Стыки валетом', p.nestValet ? 'Да' : 'Нет']);
+    if (m.totalValetJoints > 0) {
+      rows.push(['Количество стыков валетом', m.totalValetJoints]);
+      rows.push(['Экономия длины за счёт валета (мм)', fmtMm(m.totalValetSavedLength)]);
+    }
+  }
+  rows.push(['Количество хлыстов (шт.)', m.totalBars]);
+  rows.push(['Общий расход профиля (м.п.)', fmtNumRu(m.totalStockMeters, 2)]);
+  rows.push(['Полезная длина деталей (мм)', fmtMm(m.totalUsefulLength)]);
+  rows.push(['КИМ (%)', fmtNumRu(m.kimPercent, 2)]);
+  rows.push(['Валовый отход (мм)', fmtMm(m.grossWasteLength)]);
+  rows.push(['Отходность (%)', fmtNumRu(m.wastePercent, 2)]);
+  rows.push(['Потери на пропил и торцовку (мм)', fmtMm(m.totalKerfAndTrimLoss)]);
+  rows.push(['Физический остаток / хвосты (мм)', fmtMm(m.totalPhysicalTail)]);
+  rows.push(['Деловой остаток (мм)', fmtMm(m.businessRemnantLength)]);
+  rows.push(['Чистый безвозвратный отход (мм)', fmtMm(m.netWasteLength)]);
+  rows.push(['Чистый безвозвратный отход (%)', fmtNumRu(m.netWastePercent, 2)]);
+  rows.push(['Сложность распила', `${complexity.label} (${complexity.description})`]);
+  rows.push([]);
+
+  rows.push(['КОНТРОЛЬ КОМПЛЕКТНОСТИ']);
+  rows.push(['Длина (мм)', 'Примечание', 'Требуется (шт.)', 'По раскрою (шт.)', 'Отклонение']);
+  for (const c of solution.completeness) {
+    rows.push([fmtMm(c.length), c.note || '', c.required, c.produced, c.diff]);
+  }
+  rows.push([]);
+
+  rows.push(['СХЕМЫ РАСКРОЯ']);
+  rows.push([
+    'Схема',
+    'Хлыстов (шт.)',
+    'Состав деталей',
+    'Полезная длина (мм)',
+    'Пропилы (мм)',
+    'Остаток (мм)',
+    'Тип остатка',
+    'Отходность (%)',
+    'Координаты резов от торца (мм)'
+  ]);
+  for (const pat of solution.patterns) {
+    const comp = pat.partCounts
+      .map((c) => `${c.count}×${fmtMm(c.length)}${p.angledCuts ? ` [${fmtMm(c.angleLeft ?? 90)}°/${fmtMm(c.angleRight ?? 90)}°]` : ''}`)
+      .join(' + ');
+    const remType = pat.tail === 0 ? 'Вплотную' : (pat.isBusinessRemnant ? 'Деловой' : 'Отход');
+    const coords = pat.cutPositions.map((pos) => fmtMm(pos)).join(', ');
+    rows.push([
+      pat.code,
+      pat.barCount,
+      comp,
+      fmtMm(pat.usefulLength),
+      fmtMm(pat.kerfLoss),
+      fmtMm(pat.tail),
+      remType,
+      fmtNumRu(pat.wastePercent, 2),
+      coords
+    ]);
+  }
+  rows.push([]);
+
+  rows.push(['ПОХЛЫСТОВАЯ ВЕДОМОСТЬ']);
+  rows.push([
+    '№ хлыста',
+    'Схема',
+    'Детали (мм)',
+    'Полезная длина (мм)',
+    'Остаток (мм)',
+    'Тип остатка',
+    'Накопительный отход (мм)'
+  ]);
+  for (const bar of solution.bars) {
+    const remType = bar.tail === 0 ? 'Вплотную' : (bar.isBusinessRemnant ? 'Деловой' : 'Отход');
+    rows.push([
+      bar.barNumber,
+      bar.patternCode,
+      bar.parts.map((v) => fmtMm(v)).join(' + '),
+      fmtMm(bar.usefulLength),
+      fmtMm(bar.tail),
+      remType,
+      fmtMm(bar.cumulativeWaste)
+    ]);
+  }
+
+  return '\uFEFF' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n');
+}
+
+/**
+ * Скачивание CSV-файла в браузере.
+ */
+function downloadCsvReport(solution, complexity, meta = {}) {
+  const csv = buildCsvContent(solution, complexity, meta);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const safeName = (meta.filePrefix || 'cutting-report')
+    .replace(/[^a-zA-Zа-яА-Я0-9_-]+/g, '_');
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${safeName}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+/**
+ * Генерация HTML для печатного отчёта (A4 landscape) и запуск печати.
+ */
+function renderPrintReportHtml(solution, complexity, meta = {}) {
+  const m = solution.metrics;
+  const p = solution.params;
+  const svgView = meta.svgViewMode === 'bars'
+    ? renderAllBarsSvgView(solution, 'print-bars')
+    : renderPatternsSvgView(solution, 'print-pat');
+
+  const completenessRows = solution.completeness
+    .map(
+      (c) => `<tr>
+        <td><strong>${fmtMm(c.length)} мм</strong></td>
+        <td>${escapeHtml(c.note || '—')}</td>
+        <td class="num">${c.required}</td>
+        <td class="num">${c.produced}</td>
+        <td class="num"><span class="badge badge-success">${c.diff}</span></td>
+      </tr>`
+    )
+    .join('');
+
+  const patternRows = solution.patterns
+    .map((pat) => {
+      const comp = pat.partCounts
+        .map((c) => `${c.count}×${fmtMm(c.length)}${p.angledCuts ? ` [${fmtMm(c.angleLeft ?? 90)}°/${fmtMm(c.angleRight ?? 90)}°]` : ''}`)
+        .join(' + ');
+      const coords = pat.cutPositions.map((pos) => fmtMm(pos)).join(' → ');
+      const remLabel = pat.tail === 0
+        ? '0 (вплотную)'
+        : `${fmtMm(pat.tail)} ${pat.isBusinessRemnant ? '(деловой)' : ''}`;
+      return `<tr>
+        <td><strong>${escapeHtml(pat.code)}</strong></td>
+        <td class="num"><strong>${pat.barCount}</strong></td>
+        <td>${escapeHtml(comp)}</td>
+        <td class="num">${fmtMm(pat.usefulLength)}</td>
+        <td class="num">${fmtMm(pat.kerfLoss)} (${pat.cuts})</td>
+        <td class="num">${escapeHtml(remLabel)}</td>
+        <td class="num">${pat.wastePercent.toFixed(2)}%</td>
+        <td class="coords-cell">${escapeHtml(coords)}</td>
+      </tr>`;
+    })
+    .join('');
+
+  const barRows = solution.bars
+    .map((bar) => {
+      const remLabel = bar.tail === 0
+        ? '0'
+        : `${fmtMm(bar.tail)} ${bar.isBusinessRemnant ? '(дел.)' : ''}`;
+      return `<tr>
+        <td class="num">${bar.barNumber}</td>
+        <td>${escapeHtml(bar.patternCode)}</td>
+        <td>${escapeHtml(bar.parts.map((v) => fmtMm(v)).join(' + '))}</td>
+        <td class="num">${fmtMm(bar.usefulLength)}</td>
+        <td class="num">${escapeHtml(remLabel)}</td>
+        <td class="num">${fmtMm(bar.cumulativeWaste)}</td>
+        <td class="num print-checkbox-cell">☐</td>
+      </tr>`;
+    })
+    .join('');
+
+  return `
+  <div class="print-report">
+    <header class="print-header">
+      <div>
+        <h1>Карта линейного раскроя: ${escapeHtml(meta.productTitle || 'Погонаж')}</h1>
+        ${meta.subtitle ? `<p class="print-subtitle">${escapeHtml(meta.subtitle)}</p>` : ''}
+      </div>
+      <div class="print-meta">
+        <div><strong>Дата:</strong> ${escapeHtml(formatDateNow())}</div>
+        <div><strong>Хлыст:</strong> ${fmtMm(p.stockLength)} мм | <strong>Пропил:</strong> ${fmtMm(p.kerf)} мм | <strong>Торцовка:</strong> ${fmtMm(p.trim)} мм | <strong>Деловой ост.:</strong> ≥${fmtMm(p.businessRemnantThreshold)} мм${p.angledCuts ? ` | <strong>Профиль H:</strong> ${fmtMm(p.profileHeight)} мм${p.nestValet ? ' | <strong>Валет</strong>' : ''}` : ''}</div>
+      </div>
+    </header>
+
+    <section class="print-kpi-grid break-avoid">
+      <div class="print-kpi-card"><span>Хлыстов</span><strong>${m.totalBars} шт. (${m.totalStockMeters.toFixed(2)} м.п.)</strong></div>
+      <div class="print-kpi-card"><span>КИМ / Отходность</span><strong>${m.kimPercent.toFixed(2)}% / ${m.wastePercent.toFixed(2)}%</strong></div>
+      <div class="print-kpi-card"><span>Валовый отход</span><strong>${fmtMm(m.grossWasteLength)} мм</strong></div>
+      <div class="print-kpi-card"><span>Пропил и торцовка</span><strong>${fmtMm(m.totalKerfAndTrimLoss)} мм</strong></div>
+      <div class="print-kpi-card"><span>Физ. / Деловой остаток</span><strong>${fmtMm(m.totalPhysicalTail)} / ${fmtMm(m.businessRemnantLength)} мм</strong></div>
+      <div class="print-kpi-card"><span>Чистый отход</span><strong>${fmtMm(m.netWasteLength)} мм (${m.netWastePercent.toFixed(2)}%)</strong></div>
+    </section>
+
+    <section class="print-section break-avoid">
+      <div class="print-two-col">
+        <div>
+          <h2>Контроль комплектности</h2>
+          <table class="data-table compact-table">
+            <thead>
+              <tr><th>Деталь</th><th>Примечание</th><th class="num">Треб.</th><th class="num">План</th><th class="num">Откл.</th></tr>
+            </thead>
+            <tbody>${completenessRows}</tbody>
+          </table>
+        </div>
+        <div>
+          <h2>Сложность распила</h2>
+          <div class="print-complexity-box">
+            <span class="badge ${complexity.badgeClass}">${escapeHtml(complexity.label)}</span>
+            <p>${escapeHtml(complexity.description)}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="print-section break-avoid">
+      <h2>Схемы раскроя и накопительные координаты резов от торца (мм)</h2>
+      <table class="data-table compact-table">
+        <thead>
+          <tr>
+            <th>Схема</th>
+            <th class="num">Хлыстов</th>
+            <th>Состав</th>
+            <th class="num">Полезно (мм)</th>
+            <th class="num">Пропилы</th>
+            <th class="num">Остаток (мм)</th>
+            <th class="num">Отход (%)</th>
+            <th>Координаты резов (мм)</th>
+          </tr>
+        </thead>
+        <tbody>${patternRows}</tbody>
+      </table>
+    </section>
+
+    <section class="print-section">
+      <h2>Векторная карта распила (${meta.svgViewMode === 'bars' ? 'Все хлысты партии' : 'Схемы раскроя'})</h2>
+      ${svgView}
+    </section>
+
+    <section class="print-section">
+      <h2>Похлыстовая ведомость распиловщика</h2>
+      <table class="data-table compact-table">
+        <thead>
+          <tr>
+            <th class="num">№</th>
+            <th>Схема</th>
+            <th>Детали (мм)</th>
+            <th class="num">Полезно (мм)</th>
+            <th class="num">Остаток (мм)</th>
+            <th class="num">Накоп. отход (мм)</th>
+            <th class="num">Готово</th>
+          </tr>
+        </thead>
+        <tbody>${barRows}</tbody>
+      </table>
+    </section>
+  </div>`;
+}
+
+function triggerPrintReport(solution, complexity, meta = {}) {
+  const container = document.getElementById('print-report-root');
+  if (!container) return;
+  container.innerHTML = renderPrintReportHtml(solution, complexity, meta);
+  window.print();
+}
+
+  // === src/js/app.js ===
+/**
+ * Главный контроллер UI веб-сервиса 1D-раскроя погонажных изделий.
+ * Двухколоночный интерфейс: слева ввод параметров, справа визуализация и отчётность.
+ * Объединённая вкладка «Штанга / Брус» с переключателем профиля и вкладка «Рамочный фасад».
+ * Асинхронный чанковый расчёт комплектов с debounce и отменой для защиты от зависаний.
+ */
+
+
+
+
+
+
+function appEscapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function appFmtMm(val) {
+  if (!Number.isFinite(val)) return '0';
+  if (Number.isInteger(val)) return String(val);
+  return String(Math.round(val * 100) / 100);
+}
+
+function appFmtRu(val, decimals = 2) {
+  if (!Number.isFinite(val)) return '0,00';
+  return val.toFixed(decimals).replace('.', ',');
+}
+
+function renderHelpTip(text) {
+  return `<span class="help-tip" tabindex="0" data-tip="${appEscapeHtml(text)}" aria-label="Подсказка">?</span>`;
+}
+
+const TOP_TABS = [
+  { id: 'linear_profile', label: 'Штанга / Брус' },
+  { id: 'frame_facade', label: 'Рамочный фасад' }
+];
+
+const appState = {
+  persisted: loadPersistedState(),
+  selectedBatchSet: null,
+  svgViewMode: 'patterns',
+  checkedBars: new Set(),
+  lastBatchResult: null,
+  lastSolution: null,
+  lastComplexity: null,
+  lastMeta: null,
+  validationErrors: [],
+  debounceTimer: null,
+  activeCalcSignal: null
+};
+
+function loadPersistedState() {
+  const defaults = createDefaultState();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || !parsed.tabs) return defaults;
+
+    const validTop = TOP_TABS.some((t) => t.id === parsed.activeTab);
+    const validLinear = parsed.activeLinearProfile === 'oval_rod' || parsed.activeLinearProfile === 'connecting_bar';
+
+    const merged = {
+      activeTab: validTop ? parsed.activeTab : defaults.activeTab,
+      activeLinearProfile: validLinear ? parsed.activeLinearProfile : defaults.activeLinearProfile,
+      tabs: {}
+    };
+
+    for (const tabKey of Object.keys(defaults.tabs)) {
+      const defTab = defaults.tabs[tabKey];
+      const savedTab = parsed.tabs[tabKey] || {};
+      merged.tabs[tabKey] = {
+        ...defTab,
+        defaultMode: savedTab.defaultMode || defTab.defaultMode,
+        rangeMode: savedTab.rangeMode === 'manual' ? 'manual' : 'auto',
+        manualMaxSets: Number.isFinite(Number(savedTab.manualMaxSets))
+          ? Math.max(1, Math.min(100, Number(savedTab.manualMaxSets)))
+          : defTab.manualMaxSets,
+        params: {
+          ...defTab.params,
+          ...(savedTab.params || {})
+        },
+        customItems: Array.isArray(savedTab.customItems) ? savedTab.customItems : defTab.customItems,
+        batchItems: Array.isArray(savedTab.batchItems) ? savedTab.batchItems : defTab.batchItems,
+        facades: Array.isArray(savedTab.facades) ? savedTab.facades : defTab.facades
+      };
+    }
+    return merged;
+  } catch {
+    return defaults;
+  }
+}
+
+function savePersistedState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(appState.persisted));
+  } catch {
+    // Игнорируем ограничения квоты / приватного режима
+  }
+}
+
+/**
+ * Возвращает активный профиль данных:
+ *  - на вкладке «Штанга / Брус» -> oval_rod или connecting_bar;
+ *  - на вкладке «Рамочный фасад» -> frame_facade.
+ */
+function getCurrentTab() {
+  if (appState.persisted.activeTab === 'frame_facade') {
+    return appState.persisted.tabs.frame_facade;
+  }
+  const key = appState.persisted.activeLinearProfile === 'connecting_bar'
+    ? 'connecting_bar'
+    : 'oval_rod';
+  return appState.persisted.tabs[key];
+}
+
+function getCurrentMode() {
+  const tab = getCurrentTab();
+  return tab.defaultMode;
+}
+
+function cancelPendingCalculation() {
+  if (appState.debounceTimer) {
+    clearTimeout(appState.debounceTimer);
+    appState.debounceTimer = null;
+  }
+  if (appState.activeCalcSignal) {
+    appState.activeCalcSignal.aborted = true;
+    appState.activeCalcSignal = null;
+  }
+}
+
+function scheduleCalculation(delayMs = 180) {
+  cancelPendingCalculation();
+  appState.debounceTimer = setTimeout(() => {
+    appState.debounceTimer = null;
+    runCalculationAndRenderResults();
+  }, delayMs);
+}
+
+function clearCalculatedView() {
+  cancelPendingCalculation();
+  appState.selectedBatchSet = null;
+  appState.checkedBars.clear();
+  appState.lastBatchResult = null;
+  appState.lastSolution = null;
+  appState.lastComplexity = null;
+  appState.lastMeta = null;
+}
+
+/**
+ * Полная перерисовка интерфейса.
+ */
+function renderApp() {
+  renderTabsNav();
+  renderParamsSection();
+  renderInputSection();
+  runCalculationAndRenderResults();
+}
+
+function renderTabsNav() {
+  const nav = document.getElementById('tabs-nav');
+  if (!nav) return;
+
+  nav.innerHTML = TOP_TABS
+    .map((tab) => {
+      const active = tab.id === appState.persisted.activeTab ? 'active' : '';
+      return `<button type="button" class="tab-btn ${active}" data-tab-id="${tab.id}">${appEscapeHtml(tab.label)}</button>`;
+    })
+    .join('');
+
+  nav.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextId = btn.dataset.tabId;
+      if (nextId && nextId !== appState.persisted.activeTab) {
+        appState.persisted.activeTab = nextId;
+        appState.validationErrors = [];
+        clearCalculatedView();
+        savePersistedState();
+        renderApp();
+      }
+    });
+  });
+}
+
+function hasFieldError(field, index = undefined) {
+  return appState.validationErrors.some(
+    (e) => e.field === field && (index === undefined || e.index === index)
+  );
+}
+
+function renderParamsSection() {
+  const root = document.getElementById('params-section');
+  if (!root) return;
+
+  const isLinearTab = appState.persisted.activeTab === 'linear_profile';
+  const tab = getCurrentTab();
+  const p = tab.params;
+
+  const profileSwitchHtml = isLinearTab
+    ? `<div class="profile-switch" role="radiogroup" aria-label="Тип профиля">
+        <label class="profile-option ${tab.id === 'oval_rod' ? 'active' : ''}">
+          <input type="radio" name="linearProfile" value="oval_rod" ${tab.id === 'oval_rod' ? 'checked' : ''}>
+          <span>Штанга овальная<small>по умолч. 3000 мм</small></span>
+        </label>
+        <label class="profile-option ${tab.id === 'connecting_bar' ? 'active' : ''}">
+          <input type="radio" name="linearProfile" value="connecting_bar" ${tab.id === 'connecting_bar' ? 'checked' : ''}>
+          <span>Брус соединительный<small>по умолч. 2000 мм</small></span>
+        </label>
+      </div>`
+    : '';
+
+  root.innerHTML = `
+    <div class="card-header">
+      <div class="title-with-help">
+        <h2 class="card-title">Параметры распила</h2>
+        ${renderHelpTip('Рабочая длина хлыста = L_хлыста − Торцовка. Ширина пропила учитывается на каждый рез вдоль оси хлыста (без умножения на √2).')}
+      </div>
+      ${tab.supportsModes ? renderModeSwitcherHtml(tab) : ''}
+    </div>
+    ${profileSwitchHtml}
+    <div class="params-grid">
+      <div class="field-group">
+        <label for="param-stockLength">Длина хлыста (мм)</label>
+        <input id="param-stockLength" type="number" step="1" min="1" class="input input-sm ${hasFieldError('stockLength') ? 'input-error' : ''}" data-param="stockLength" value="${appEscapeHtml(p.stockLength)}">
+      </div>
+      <div class="field-group">
+        <label for="param-kerf">Пропил (мм)</label>
+        <input id="param-kerf" type="number" step="0.5" min="0" class="input input-sm ${hasFieldError('kerf') ? 'input-error' : ''}" data-param="kerf" value="${appEscapeHtml(p.kerf)}">
+      </div>
+      <div class="field-group">
+        <label for="param-trim">Торцовка (мм)</label>
+        <input id="param-trim" type="number" step="1" min="0" class="input input-sm ${hasFieldError('trim') ? 'input-error' : ''}" data-param="trim" value="${appEscapeHtml(p.trim)}">
+      </div>
+      <div class="field-group">
+        <label for="param-businessRemnantThreshold">Деловой ост. (мм)</label>
+        <input id="param-businessRemnantThreshold" type="number" step="10" min="0" class="input input-sm ${hasFieldError('businessRemnantThreshold') ? 'input-error' : ''}" data-param="businessRemnantThreshold" value="${appEscapeHtml(p.businessRemnantThreshold)}">
+      </div>
+    </div>
+    ${tab.id === 'frame_facade' ? `
+    <div class="angle-controls-box">
+      <div class="toggle-row">
+        <span class="toggle-label">
+          <span>Резы под углом</span>
+          ${renderHelpTip('Включает расчёт косых резов (от 15° до 165°) с учётом высоты профиля и проекции ширины пропила вдоль оси хлыста.')}
+        </span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="toggle-angledCuts" ${p.angledCuts ? 'checked' : ''}>
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      ${p.angledCuts ? `
+      <div class="angle-subgrid">
+        <div class="field-group">
+          <label for="param-profileHeight">Высота профиля (мм)</label>
+          <input id="param-profileHeight" type="number" step="1" min="1" class="input input-sm ${hasFieldError('profileHeight') ? 'input-error' : ''}" data-param="profileHeight" value="${appEscapeHtml(p.profileHeight ?? 55)}">
+        </div>
+        <div class="valet-toggle-wrap">
+          <span class="toggle-label" style="font-size:12px;">
+            <span>Валетом</span>
+            ${renderHelpTip('Стыки валетом: разворот смежных деталей на 180° для совмещения косых резов в один общий рез и экономии длины хлыста.')}
+          </span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="toggle-nestValet" ${p.nestValet ? 'checked' : ''}>
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>` : ''}
+    </div>` : ''}
+  `;
+
+  const angledToggle = root.querySelector('#toggle-angledCuts');
+  if (angledToggle) {
+    angledToggle.addEventListener('change', () => {
+      tab.params.angledCuts = angledToggle.checked;
+      if (!tab.params.profileHeight || tab.params.profileHeight <= 0) {
+        tab.params.profileHeight = 50;
+      }
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      renderParamsSection();
+      renderInputSection();
+      runCalculationAndRenderResults();
+    });
+  }
+
+  const valetToggle = root.querySelector('#toggle-nestValet');
+  if (valetToggle) {
+    valetToggle.addEventListener('change', () => {
+      tab.params.nestValet = valetToggle.checked;
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      runCalculationAndRenderResults();
+    });
+  }
+
+  root.querySelectorAll('input[name="linearProfile"]').forEach((radio) => {
+    radio.addEventListener('change', () => {
+      if (radio.checked && radio.value !== appState.persisted.activeLinearProfile) {
+        appState.persisted.activeLinearProfile = radio.value;
+        appState.validationErrors = [];
+        clearCalculatedView();
+        savePersistedState();
+        renderApp();
+      }
+    });
+  });
+
+  root.querySelectorAll('[data-param]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const key = input.dataset.param;
+      tab.params[key] = input.value === '' ? '' : Number(input.value);
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      scheduleCalculation(180);
+    });
+  });
+
+  root.querySelectorAll('[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextMode = btn.dataset.mode;
+      if (nextMode !== tab.defaultMode) {
+        tab.defaultMode = nextMode;
+        appState.validationErrors = [];
+        clearCalculatedView();
+        savePersistedState();
+        renderApp();
+      }
+    });
+  });
+}
+
+function renderModeSwitcherHtml(tab) {
+  const currentMode = tab.defaultMode;
+  if (tab.id === 'frame_facade') {
+    return `<div class="mode-switcher" role="tablist" aria-label="Режим расчёта">
+      <button type="button" class="mode-btn ${currentMode === 'facade_batch' ? 'active' : ''}" data-mode="facade_batch">Фасадами (комплект)</button>
+      <button type="button" class="mode-btn ${currentMode === 'facade_parts' ? 'active' : ''}" data-mode="facade_parts">Подетально</button>
+    </div>`;
+  }
+  return `<div class="mode-switcher" role="tablist" aria-label="Режим расчёта">
+    <button type="button" class="mode-btn ${currentMode === 'custom' ? 'active' : ''}" data-mode="custom">Обычный</button>
+    <button type="button" class="mode-btn ${currentMode === 'batch' ? 'active' : ''}" data-mode="batch">Комплекты</button>
+  </div>`;
+}
+
+function syncParamErrorHighlights() {
+  const root = document.getElementById('params-section');
+  if (!root) return;
+  root.querySelectorAll('[data-param]').forEach((input) => {
+    const key = input.dataset.param;
+    input.classList.toggle('input-error', hasFieldError(key));
+  });
+}
+
+function renderInputSection() {
+  const root = document.getElementById('input-section');
+  if (!root) return;
+
+  const tab = getCurrentTab();
+  const mode = getCurrentMode();
+
+  if (mode === 'facade_batch') {
+    renderFacadeInputTable(root, tab);
+  } else {
+    renderPartsInputTable(root, tab, mode);
+  }
+}
+
+function renderPartsInputTable(root, tab, mode) {
+  const isCustom = mode === 'custom' || mode === 'facade_parts';
+  const isFacadeParts = mode === 'facade_parts';
+  const isAngled = isFacadeParts && Boolean(tab.params.angledCuts);
+  const items = isCustom ? tab.customItems : tab.batchItems;
+  const qtyHeader = isCustom ? 'Шт.' : 'В 1 к.';
+  const title = isFacadeParts
+    ? 'Спецификация деталей профиля'
+    : (isCustom ? 'Спецификация деталей' : 'Состав 1 комплекта');
+  const tip = isCustom
+    ? 'Укажите размеры и количество деталей. Одинаковые позиции автоматически суммируются. Поддерживается вставка из Excel.'
+    : 'Укажите состав 1 комплекта — сервис рассчитает сводную таблицу партий 1..N и выделит глобальный и локальные оптимумы.';
+
+  const rowsHtml = items
+    .map((item, idx) => `
+      <tr>
+        <td>
+          <input type="number" step="1" min="1" class="input input-sm ${hasFieldError('length', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="length" value="${appEscapeHtml(item.length)}">
+        </td>
+        <td>
+          <input type="number" step="1" min="1" class="input input-sm ${hasFieldError('qty', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="qty" value="${appEscapeHtml(item.qty)}">
+        </td>
+        ${isAngled ? `
+        <td>
+          <input type="number" step="1" min="15" max="165" class="input input-sm ${hasFieldError('angleLeft', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="angleLeft" value="${appEscapeHtml(item.angleLeft ?? 45)}" title="Левый угол (15°..165°)">
+        </td>
+        <td>
+          <input type="number" step="1" min="15" max="165" class="input input-sm ${hasFieldError('angleRight', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="angleRight" value="${appEscapeHtml(item.angleRight ?? 45)}" title="Правый угол (15°..165°)">
+        </td>` : ''}
+        <td>
+          <input type="text" class="input input-sm" data-row="${idx}" data-field="note" placeholder="Прим." value="${appEscapeHtml(item.note || '')}">
+        </td>
+        <td style="text-align: center;">
+          <button type="button" class="btn btn-danger-icon" data-delete-row="${idx}" title="Удалить строку">✕</button>
+        </td>
+      </tr>
+    `)
+    .join('');
+
+  const colgroupHtml = isAngled
+    ? `<colgroup>
+        <col style="width: 58px;">
+        <col style="width: 48px;">
+        <col style="width: 46px;">
+        <col style="width: 46px;">
+        <col>
+        <col style="width: 24px;">
+      </colgroup>`
+    : `<colgroup>
+        <col style="width: 72px;">
+        <col style="width: 64px;">
+        <col>
+        <col style="width: 26px;">
+      </colgroup>`;
+
+  root.innerHTML = `
+    <div class="card-header">
+      <div class="title-with-help">
+        <h2 class="card-title">${title}</h2>
+        ${renderHelpTip(tip)}
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table input-table">
+        ${colgroupHtml}
+        <thead>
+          <tr>
+            <th>Длина</th>
+            <th>${qtyHeader}</th>
+            ${isAngled ? '<th title="Левый угол (15..165°)">∠Л°</th><th title="Правый угол (15..165°)">∠П°</th>' : ''}
+            <th>${isAngled ? 'Прим.' : 'Примечание'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <button type="button" class="btn btn-secondary" id="btn-add-part">+ Размер</button>
+        ${isCustom ? '<button type="button" class="btn btn-secondary" id="btn-paste-excel">Из Excel</button>' : ''}
+      </div>
+      <button type="button" class="btn btn-primary" id="btn-recalc">Рассчитать</button>
+    </div>
+    ${!isCustom ? renderBatchRangeBarHtml(tab) : ''}
+  `;
+
+  root.querySelectorAll('[data-row]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const idx = Number(input.dataset.row);
+      const field = input.dataset.field;
+      if (field === 'note') {
+        items[idx][field] = input.value;
+      } else {
+        items[idx][field] = input.value === '' ? '' : Number(input.value);
+      }
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      scheduleCalculation(180);
+    });
+  });
+
+  root.querySelectorAll('[data-delete-row]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.deleteRow);
+      items.splice(idx, 1);
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      renderInputSection();
+      runCalculationAndRenderResults();
+    });
+  });
+
+  const addBtn = root.querySelector('#btn-add-part');
+  if (addBtn) {
+    addBtn.addEventListener('click', () => {
+      const defAngle = isFacadeParts ? 45 : 90;
+      items.push({ length: 500, qty: 1, angleLeft: defAngle, angleRight: defAngle, note: '' });
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      renderInputSection();
+      runCalculationAndRenderResults();
+    });
+  }
+
+  const pasteBtn = root.querySelector('#btn-paste-excel');
+  if (pasteBtn) {
+    pasteBtn.addEventListener('click', () => openPasteModal());
+  }
+
+  const recalcBtn = root.querySelector('#btn-recalc');
+  if (recalcBtn) {
+    recalcBtn.addEventListener('click', () => {
+      cancelPendingCalculation();
+      appState.selectedBatchSet = null;
+      runCalculationAndRenderResults();
+    });
+  }
+
+  bindBatchRangeBar(root, tab);
+}
+
+function renderFacadeInputTable(root, tab) {
+  const facades = tab.facades;
+  const isAngled = Boolean(tab.params.angledCuts);
+
+  const rowsHtml = facades
+    .map((f, idx) => `
+      <tr>
+        <td>
+          <input type="number" step="1" min="1" class="input input-sm ${hasFieldError('height', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="height" value="${appEscapeHtml(f.height)}">
+        </td>
+        <td>
+          <input type="number" step="1" min="1" class="input input-sm ${hasFieldError('width', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="width" value="${appEscapeHtml(f.width)}">
+        </td>
+        <td>
+          <input type="number" step="1" min="1" class="input input-sm ${hasFieldError('qty', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="qty" value="${appEscapeHtml(f.qty)}">
+        </td>
+        ${isAngled ? `
+        <td>
+          <input type="number" step="1" min="15" max="165" class="input input-sm ${hasFieldError('angleLeft', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="angleLeft" value="${appEscapeHtml(f.angleLeft ?? 45)}" title="Угол с одной стороны (15°..165°)">
+        </td>
+        <td>
+          <input type="number" step="1" min="15" max="165" class="input input-sm ${hasFieldError('angleRight', idx) ? 'input-error' : ''}" data-row="${idx}" data-field="angleRight" value="${appEscapeHtml(f.angleRight ?? 45)}" title="Угол с другой стороны (15°..165°)">
+        </td>` : ''}
+        <td>
+          <input type="text" class="input input-sm" data-row="${idx}" data-field="note" placeholder="Прим." value="${appEscapeHtml(f.note || '')}">
+        </td>
+        <td style="text-align: center;">
+          <button type="button" class="btn btn-danger-icon" data-delete-row="${idx}" title="Удалить фасад">✕</button>
+        </td>
+      </tr>
+    `)
+    .join('');
+
+  const expanded = expandFacadesToParts(facades, isAngled);
+  const pillsHtml = expanded.length > 0
+    ? expanded
+      .map((p) => `<span class="pill">${appFmtMm(p.length)} мм${isAngled ? ` (${appFmtMm(p.angleLeft ?? 45)}°/${appFmtMm(p.angleRight ?? 45)}°)` : ''} × ${p.qty}</span>`)
+      .join('')
+    : '<span style="font-size:12px;color:var(--text-muted);">Нет валидных размеров</span>';
+
+  const colgroupHtml = isAngled
+    ? `<colgroup>
+        <col style="width: 50px;">
+        <col style="width: 50px;">
+        <col style="width: 42px;">
+        <col style="width: 44px;">
+        <col style="width: 44px;">
+        <col>
+        <col style="width: 24px;">
+      </colgroup>`
+    : `<colgroup>
+        <col style="width: 56px;">
+        <col style="width: 56px;">
+        <col style="width: 52px;">
+        <col>
+        <col style="width: 26px;">
+      </colgroup>`;
+
+  root.innerHTML = `
+    <div class="card-header">
+      <div class="title-with-help">
+        <h2 class="card-title">Состав 1 комплекта фасадов</h2>
+        ${renderHelpTip('Каждый фасад раскладывается на 2 × Высота и 2 × Ширина. Одинаковые стороны у разных фасадов суммируются автоматически. При резах под углом укажите углы от 15° до 165°.')}
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table input-table">
+        ${colgroupHtml}
+        <thead>
+          <tr>
+            <th>Выс.</th>
+            <th>Шир.</th>
+            <th>Шт.</th>
+            ${isAngled ? '<th title="Угол 1 (15..165°)">∠1°</th><th title="Угол 2 (15..165°)">∠2°</th>' : ''}
+            <th>${isAngled ? 'Прим.' : 'Примечание'}</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div class="facade-summary-pills" id="facade-pills">
+      <span style="font-size:12px;font-weight:600;color:var(--text-muted);align-self:center;">Деталей в 1 компл.:</span>
+      ${pillsHtml}
+    </div>
+    <div class="toolbar">
+      <button type="button" class="btn btn-secondary" id="btn-add-facade">+ Фасад</button>
+      <button type="button" class="btn btn-primary" id="btn-recalc">Рассчитать</button>
+    </div>
+    ${renderBatchRangeBarHtml(tab)}
+  `;
+
+  root.querySelectorAll('[data-row]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const idx = Number(input.dataset.row);
+      const field = input.dataset.field;
+      if (field === 'note') {
+        facades[idx][field] = input.value;
+      } else {
+        facades[idx][field] = input.value === '' ? '' : Number(input.value);
+      }
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      updateFacadePills(root, facades);
+      scheduleCalculation(200);
+    });
+  });
+
+  root.querySelectorAll('[data-delete-row]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.deleteRow);
+      facades.splice(idx, 1);
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      renderInputSection();
+      runCalculationAndRenderResults();
+    });
+  });
+
+  const addBtn = root.querySelector('#btn-add-facade');
+  if (addBtn) {
+    addBtn.addEventListener('click', () => {
+      facades.push({ height: 597, width: 450, qty: 1, angleLeft: 45, angleRight: 45, note: '' });
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      renderInputSection();
+      runCalculationAndRenderResults();
+    });
+  }
+
+  const recalcBtn = root.querySelector('#btn-recalc');
+  if (recalcBtn) {
+    recalcBtn.addEventListener('click', () => {
+      cancelPendingCalculation();
+      appState.selectedBatchSet = null;
+      runCalculationAndRenderResults();
+    });
+  }
+
+  bindBatchRangeBar(root, tab);
+}
+
+function updateFacadePills(root, facades) {
+  const pillsEl = root.querySelector('#facade-pills');
+  if (!pillsEl) return;
+  const tab = getCurrentTab();
+  const isAngled = Boolean(tab.params.angledCuts);
+  const expanded = expandFacadesToParts(facades, isAngled);
+  const pillsHtml = expanded.length > 0
+    ? expanded.map((p) => `<span class="pill">${appFmtMm(p.length)} мм${isAngled ? ` (${appFmtMm(p.angleLeft ?? 45)}°/${appFmtMm(p.angleRight ?? 45)}°)` : ''} × ${p.qty}</span>`).join('')
+    : '<span style="font-size:12px;color:var(--text-muted);">Нет валидных размеров</span>';
+  pillsEl.innerHTML = `<span style="font-size:12px;font-weight:600;color:var(--text-muted);align-self:center;">Деталей в 1 компл.:</span> ${pillsHtml}`;
+}
+
+function renderBatchRangeBarHtml(tab) {
+  return `
+    <div class="range-bar">
+      <div class="title-with-help" style="width:100%;">
+        <span style="font-size:12px;font-weight:700;color:var(--navy);">Диапазон подбора</span>
+        ${renderHelpTip('Авто: просчёт до первого комплекта в пределах +0,25% от теоретического минимума (от 15 до 50 компл.). Вручную: от 1 до N (макс. 100).')}
+      </div>
+      <label>
+        <input type="radio" name="rangeMode" value="auto" ${tab.rangeMode === 'auto' ? 'checked' : ''}>
+        Авто (15–50)
+      </label>
+      <label>
+        <input type="radio" name="rangeMode" value="manual" ${tab.rangeMode === 'manual' ? 'checked' : ''}>
+        Вручную до:
+      </label>
+      <input type="number" id="range-manual-n" class="input input-sm range-manual-input" min="1" max="100" step="1" value="${appEscapeHtml(tab.manualMaxSets)}" ${tab.rangeMode === 'manual' ? '' : 'disabled'}>
+    </div>
+  `;
+}
+
+function bindBatchRangeBar(root, tab) {
+  const radios = root.querySelectorAll('input[name="rangeMode"]');
+  const manualInput = root.querySelector('#range-manual-n');
+  if (!radios.length) return;
+
+  radios.forEach((radio) => {
+    radio.addEventListener('change', () => {
+      tab.rangeMode = radio.value;
+      if (manualInput) manualInput.disabled = tab.rangeMode !== 'manual';
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      runCalculationAndRenderResults();
+    });
+  });
+
+  if (manualInput) {
+    manualInput.addEventListener('input', () => {
+      const val = Math.max(1, Math.min(100, Math.round(Number(manualInput.value) || 1)));
+      tab.manualMaxSets = val;
+      appState.selectedBatchSet = null;
+      savePersistedState();
+      scheduleCalculation(250);
+    });
+  }
+}
+
+function syncRowErrorHighlights(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-row]').forEach((input) => {
+    const idx = Number(input.dataset.row);
+    const field = input.dataset.field;
+    input.classList.toggle('input-error', hasFieldError(field, idx));
+  });
+}
+
+/**
+ * Валидация, расчёт (синхронный для одиночного, асинхронный чанковый для комплектов)
+ * и отрисовка результатов в правой панели.
+ */
+async function runCalculationAndRenderResults() {
+  cancelPendingCalculation();
+
+  const errorBox = document.getElementById('validation-banner');
+  const resultsRoot = document.getElementById('results-section');
+  const inputRoot = document.getElementById('input-section');
+  if (!errorBox || !resultsRoot) return;
+
+  const tab = getCurrentTab();
+  const mode = getCurrentMode();
+
+  const paramCheck = validateCuttingParams(tab.params);
+  let itemsCheck = { valid: true, errors: [] };
+
+  if (mode === 'facade_batch') {
+    itemsCheck = validateFacadeItems(tab.facades, paramCheck.usableLength, tab.params);
+  } else {
+    const list = (mode === 'custom' || mode === 'facade_parts') ? tab.customItems : tab.batchItems;
+    itemsCheck = validatePartItems(list, paramCheck.usableLength, tab.params);
+  }
+
+  const allErrors = [...paramCheck.errors, ...itemsCheck.errors];
+  appState.validationErrors = allErrors;
+  syncParamErrorHighlights();
+  syncRowErrorHighlights(inputRoot);
+
+  if (allErrors.length > 0) {
+    errorBox.classList.remove('hidden');
+    errorBox.innerHTML = `
+      <strong>Исправьте ошибки ввода:</strong>
+      <ul>${allErrors.map((e) => `<li>${appEscapeHtml(e.message)}</li>`).join('')}</ul>
+    `;
+    resultsRoot.innerHTML = '';
+    return;
+  }
+
+  errorBox.classList.add('hidden');
+  errorBox.innerHTML = '';
+
+  try {
+    if (mode === 'custom' || mode === 'facade_parts') {
+      const solution = solveCutting(tab.customItems, tab.params);
+      const complexity = evaluateComplexity(solution);
+      appState.lastSolution = solution;
+      appState.lastComplexity = complexity;
+      appState.lastBatchResult = null;
+      appState.lastMeta = {
+        productTitle: tab.title,
+        subtitle: mode === 'facade_parts' ? 'Расчёт подетально' : 'Обычный раскрой',
+        filePrefix: `${tab.id}_${mode}`
+      };
+      renderDetailView(resultsRoot, solution, complexity, appState.lastMeta, false);
+      return;
+    }
+
+    // Если уже посчитан batchResult и пользователь просто провалился в комплект — не пересчитываем
+    if (appState.selectedBatchSet !== null && appState.lastBatchResult) {
+      const selectedRow = appState.lastBatchResult.rows.find(
+        (r) => r.setCount === appState.selectedBatchSet
+      );
+      if (selectedRow) {
+        appState.lastSolution = selectedRow.solution;
+        appState.lastComplexity = selectedRow.complexity;
+        appState.lastMeta = {
+          productTitle: tab.title,
+          subtitle: `Партия: ${selectedRow.setCount} компл. (${selectedRow.itemsTotal} ${tab.unitLabel.toLowerCase()})`,
+          filePrefix: `${tab.id}_${selectedRow.setCount}_sets`
+        };
+        renderDetailView(resultsRoot, selectedRow.solution, selectedRow.complexity, appState.lastMeta, true);
+        return;
+      }
+      appState.selectedBatchSet = null;
+    }
+
+    // Асинхронный чанковый расчёт комплектов (не вешает браузер)
+    const baseParts = mode === 'facade_batch'
+      ? expandFacadesToParts(tab.facades, Boolean(tab.params.angledCuts))
+      : tab.batchItems;
+    const itemsPerSet = mode === 'facade_batch'
+      ? tab.facades.reduce((s, f) => s + Number(f.qty), 0)
+      : tab.batchItems.reduce((s, item) => s + Number(item.qty), 0);
+
+    const signal = { aborted: false };
+    appState.activeCalcSignal = signal;
+
+    const batchRes = await optimizeBatchesAsync(baseParts, tab.params, {
+      rangeMode: tab.rangeMode,
+      manualMaxSets: tab.manualMaxSets,
+      itemsPerSet,
+      signal,
+      chunkBudgetMs: 14,
+      onProgress: ({ current, total }) => {
+        if (signal.aborted) return;
+        resultsRoot.innerHTML = `
+          <div class="calc-progress">
+            <span class="calc-spinner"></span>
+            <span>Оптимизация партий: рассчитано ${current} из ${total} компл.…</span>
+          </div>
+        `;
+      }
+    });
+
+    if (!batchRes || signal.aborted) return;
+    if (appState.activeCalcSignal === signal) {
+      appState.activeCalcSignal = null;
+    }
+
+    appState.lastBatchResult = batchRes;
+    renderBatchSummaryTable(resultsRoot, batchRes, tab);
+  } catch (err) {
+    errorBox.classList.remove('hidden');
+    errorBox.innerHTML = `<strong>Ошибка расчёта:</strong> ${appEscapeHtml(err.message)}`;
+    resultsRoot.innerHTML = '';
+  }
+}
+
+/**
+ * Рендер сводной таблицы комплектов 1..N в правой панели.
+ */
+function renderBatchSummaryTable(root, batchRes, tab) {
+  const rowsHtml = batchRes.rows
+    .map((row) => {
+      let rowClass = 'batch-row';
+      let optBadge = '';
+      if (row.isGlobalOptimum) {
+        rowClass += ' row-global-optimum';
+        optBadge = '<span class="badge badge-success" style="margin-left:6px;">Оптимум</span>';
+      } else if (row.isLocalOptimum) {
+        rowClass += ' row-local-optimum';
+        optBadge = '<span class="badge badge-info" style="margin-left:6px;">Лок. оптимум</span>';
+      }
+
+      return `
+        <tr class="${rowClass}" data-set-count="${row.setCount}" title="Открыть схемы раскроя и SVG">
+          <td><strong>${row.setCount}</strong>${optBadge}</td>
+          <td class="num">${row.itemsTotal}</td>
+          <td class="num"><strong>${row.totalBars}</strong></td>
+          <td class="num">${appFmtRu(row.totalStockMeters, 2)}</td>
+          <td class="num">${appFmtMm(row.grossWasteLength)}</td>
+          <td class="num"><strong>${appFmtRu(row.wastePercent, 2)}%</strong></td>
+          <td class="num">${appFmtRu(row.kimPercent, 2)}%</td>
+          <td class="num">${appFmtMm(row.businessRemnantLength)}</td>
+          <td><span class="badge ${row.complexity.badgeClass}">${appEscapeHtml(row.complexity.label)}</span></td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  const summaryTip = `Теоретический минимум лучшей одиночной схемы: ${appFmtRu(batchRes.theoreticalMinWastePercent, 2)}%. Нажмите на любую строку таблицы, чтобы открыть карты раскроя, SVG-схемы и печать PDF.`;
+
+  root.innerHTML = `
+    <section class="card">
+      <div class="card-header">
+        <div class="title-with-help">
+          <h2 class="card-title">Сводная таблица комплектов (1–${batchRes.computedSets})</h2>
+          ${renderHelpTip(summaryTip)}
+        </div>
+        <span class="badge badge-success">Оптимум: ${batchRes.globalOptimumSet} компл.</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Комплектов</th>
+              <th class="num">${appEscapeHtml(tab.unitLabel)}</th>
+              <th class="num">Хлыстов</th>
+              <th class="num">Расход (м.п.)</th>
+              <th class="num">Отход (мм)</th>
+              <th class="num">Отход (%)</th>
+              <th class="num">КИМ (%)</th>
+              <th class="num">Дел. ост. (мм)</th>
+              <th>Сложность</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </section>
+  `;
+
+  root.querySelectorAll('.batch-row').forEach((tr) => {
+    tr.addEventListener('click', () => {
+      appState.selectedBatchSet = Number(tr.dataset.setCount);
+      appState.checkedBars.clear();
+      runCalculationAndRenderResults();
+    });
+  });
+}
+
+/**
+ * Рендер экрана детализации (для обычного раскроя и при drill-down в комплект).
+ */
+function renderDetailView(root, solution, complexity, meta, canGoBack) {
+  const m = solution.metrics;
+  const p = solution.params;
+
+  const completenessRows = solution.completeness
+    .map(
+      (c) => `
+      <tr>
+        <td><strong>${appFmtMm(c.length)} мм</strong>${p.angledCuts ? ` <span style="color:var(--text-muted);font-size:12px;">(${appFmtMm(c.angleLeft ?? 90)}°/${appFmtMm(c.angleRight ?? 90)}°)</span>` : ''}</td>
+        <td>${appEscapeHtml(c.note || '—')}</td>
+        <td class="num">${c.required}</td>
+        <td class="num">${c.produced}</td>
+        <td class="num"><span class="badge badge-success">${c.diff}</span></td>
+      </tr>`
+    )
+    .join('');
+
+  const patternRows = solution.patterns
+    .map((pat) => {
+      const comp = pat.partCounts
+        .map((c) => `${c.count}×${appFmtMm(c.length)}${p.angledCuts ? ` [${appFmtMm(c.angleLeft ?? 90)}°/${appFmtMm(c.angleRight ?? 90)}°]` : ''}`)
+        .join(' + ');
+      const coords = pat.cutPositions.map((pos) => appFmtMm(pos)).join(' → ');
+      const remBadge = pat.tail === 0
+        ? '<span class="badge badge-success">0 (вплотную)</span>'
+        : pat.isBusinessRemnant
+          ? `<span class="badge badge-success">${appFmtMm(pat.tail)} (деловой)</span>`
+          : `${appFmtMm(pat.tail)}`;
+
+      return `
+        <tr>
+          <td><strong>${appEscapeHtml(pat.code)}</strong></td>
+          <td class="num"><strong>${pat.barCount}</strong></td>
+          <td>${appEscapeHtml(comp)}</td>
+          <td class="num">${appFmtMm(pat.usefulLength)}</td>
+          <td class="num">${appFmtMm(pat.kerfLoss)} (${pat.cuts})</td>
+          <td class="num">${remBadge}</td>
+          <td class="num">${appFmtRu(pat.wastePercent, 2)}%</td>
+          <td class="coords-cell">${appEscapeHtml(coords)}</td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  const barRows = solution.bars
+    .map((bar) => {
+      const checked = appState.checkedBars.has(bar.barNumber);
+      const remText = bar.tail === 0
+        ? '0'
+        : `${appFmtMm(bar.tail)} ${bar.isBusinessRemnant ? '(дел.)' : ''}`;
+      return `
+        <tr class="${checked ? 'bar-done-row' : ''}" data-bar-row="${bar.barNumber}">
+          <td class="num"><strong>${bar.barNumber}</strong></td>
+          <td>${appEscapeHtml(bar.patternCode)}</td>
+          <td>${appEscapeHtml(bar.parts.map((v) => appFmtMm(v)).join(' + '))}</td>
+          <td class="num">${appFmtMm(bar.usefulLength)}</td>
+          <td class="num">${appEscapeHtml(remText)}</td>
+          <td class="num">${appFmtMm(bar.cumulativeWaste)}</td>
+          <td style="text-align:center;">
+            <input type="checkbox" data-bar-check="${bar.barNumber}" ${checked ? 'checked' : ''} aria-label="Хлыст ${bar.barNumber} распилен">
+          </td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  const svgContent = appState.svgViewMode === 'bars'
+    ? renderAllBarsSvgView(solution, 'ui-bars')
+    : renderPatternsSvgView(solution, 'ui-pat');
+
+  const kpiTip = `Хлыст ${appFmtMm(p.stockLength)} мм, пропил ${appFmtMm(p.kerf)} мм, торцовка ${appFmtMm(p.trim)} мм, деловой остаток ≥ ${appFmtMm(p.businessRemnantThreshold)} мм${p.angledCuts ? `, профиль H=${appFmtMm(p.profileHeight)} мм${p.nestValet ? ' (стыки валетом)' : ''}` : ''}. КИМ + Валовый отход = 100%.`;
+
+  const valetKpiCard = p.angledCuts && m.totalValetJoints > 0
+    ? `<div class="kpi-card kpi-good">
+        <div class="kpi-label">Стыки валетом</div>
+        <div class="kpi-value">−${appFmtMm(m.totalValetSavedLength)} мм</div>
+        <div class="kpi-sub">${m.totalValetJoints} общ. косых рез.</div>
+      </div>`
+    : '';
+
+  root.innerHTML = `
+    <section class="card">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          ${canGoBack ? '<button type="button" class="btn btn-secondary" id="btn-back-summary">← К сводной</button>' : ''}
+          <div class="title-with-help">
+            <h2 class="card-title">${appEscapeHtml(meta.productTitle)} — ${appEscapeHtml(meta.subtitle)}</h2>
+            ${renderHelpTip(kpiTip)}
+          </div>
+        </div>
+        <div class="toolbar-group">
+          <button type="button" class="btn btn-secondary" id="btn-export-csv">CSV (Excel)</button>
+          <button type="button" class="btn btn-primary" id="btn-print-pdf">Печать (PDF)</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Расход профиля</div>
+          <div class="kpi-value">${appFmtRu(m.totalStockMeters, 2)} м.п.</div>
+          <div class="kpi-sub">${m.totalBars} хлыст. × ${appFmtMm(p.stockLength)} мм</div>
+        </div>
+        <div class="kpi-card kpi-good">
+          <div class="kpi-label">КИМ</div>
+          <div class="kpi-value">${appFmtRu(m.kimPercent, 2)}%</div>
+          <div class="kpi-sub">Полезно: ${appFmtMm(m.totalUsefulLength)} мм</div>
+        </div>
+        <div class="kpi-card kpi-warn">
+          <div class="kpi-label">Валовый отход</div>
+          <div class="kpi-value">${appFmtRu(m.wastePercent, 2)}%</div>
+          <div class="kpi-sub">${appFmtMm(m.grossWasteLength)} мм</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Пропил и торцовка</div>
+          <div class="kpi-value">${appFmtMm(m.totalKerfAndTrimLoss)} мм</div>
+          <div class="kpi-sub">${m.totalCuts} рез.${m.totalTrimLoss > 0 ? `, торц. ${appFmtMm(m.totalTrimLoss)} мм` : ''}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Физ. / Деловой ост.</div>
+          <div class="kpi-value">${appFmtMm(m.totalPhysicalTail)} мм</div>
+          <div class="kpi-sub">Деловой: <strong>${appFmtMm(m.businessRemnantLength)} мм</strong> (${m.businessRemnantCount} шт.)</div>
+        </div>
+        <div class="kpi-card kpi-good">
+          <div class="kpi-label">Чистый отход</div>
+          <div class="kpi-value">${appFmtRu(m.netWastePercent, 2)}%</div>
+          <div class="kpi-sub">${appFmtMm(m.netWasteLength)} мм</div>
+        </div>
+        ${valetKpiCard}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="title-with-help">
+          <h3 class="card-title">Векторная SVG-визуализация</h3>
+          ${renderHelpTip('Масштабная линейка с шагом 200 мм и защитой подписей от наложений. Зелёная штриховка — деловой остаток, красная — отход.')}
+        </div>
+        <div class="mode-switcher">
+          <button type="button" class="mode-btn ${appState.svgViewMode === 'patterns' ? 'active' : ''}" data-svg-mode="patterns">Схемы</button>
+          <button type="button" class="mode-btn ${appState.svgViewMode === 'bars' ? 'active' : ''}" data-svg-mode="bars">Все хлысты (${m.totalBars})</button>
+        </div>
+      </div>
+      <div id="svg-viz-container">${svgContent}</div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="title-with-help">
+          <h3 class="card-title">Схемы раскроя</h3>
+          ${renderHelpTip(`Накопительные координаты резов от торца 0 мм с учётом торцовки и пропила ${appFmtMm(p.kerf)} мм.`)}
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Схема</th>
+              <th class="num">Хлыст.</th>
+              <th>Состав деталей</th>
+              <th class="num">Полезно</th>
+              <th class="num">Пропилы</th>
+              <th class="num">Остаток</th>
+              <th class="num">Отход</th>
+              <th>Координаты резов (мм)</th>
+            </tr>
+          </thead>
+          <tbody>${patternRows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="detail-two-col">
+        <div>
+          <div class="title-with-help" style="margin-bottom:10px;">
+            <h3 class="card-title">Контроль комплектности</h3>
+            ${renderHelpTip('Излишки автоматически снимаются с последних хлыстов, отклонение всегда равно 0.')}
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Деталь</th>
+                  <th>Прим.</th>
+                  <th class="num">Треб.</th>
+                  <th class="num">План</th>
+                  <th class="num">Откл.</th>
+                </tr>
+              </thead>
+              <tbody>${completenessRows}</tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <div class="title-with-help" style="margin-bottom:10px;">
+            <h3 class="card-title">Сложность распила</h3>
+            ${renderHelpTip('Низкая: S ≤ 2 и D ≤ 2; Средняя: 3–4; Высокая: S ≥ 5 или D ≥ 5.')}
+          </div>
+          <div class="complexity-panel">
+            <div class="complexity-row">
+              <span class="badge ${complexity.badgeClass}" style="font-size:13px;padding:4px 12px;">${appEscapeHtml(complexity.label)}</span>
+              <span style="font-size:12.5px;color:var(--text-muted);">${appEscapeHtml(complexity.description)}</span>
+            </div>
+            <div class="complexity-metrics">
+              <div class="complexity-stat">
+                <span>Схем (S)</span>
+                <strong>${complexity.uniquePatterns}</strong>
+              </div>
+              <div class="complexity-stat">
+                <span>Размеров (D)</span>
+                <strong>${complexity.uniqueLengths}</strong>
+              </div>
+              <div class="complexity-stat">
+                <span>Резов</span>
+                <strong>${complexity.totalCuts}</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <details class="collapsible-block">
+        <summary>Похлыстовая ведомость распиловщика (1–${m.totalBars})</summary>
+        <div class="table-wrap" style="margin-top:12px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="num">№</th>
+                <th>Схема</th>
+                <th>Детали (мм)</th>
+                <th class="num">Полезно</th>
+                <th class="num">Остаток</th>
+                <th class="num">Накоп. отход</th>
+                <th style="text-align:center;">Готово</th>
+              </tr>
+            </thead>
+            <tbody>${barRows}</tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  `;
+
+  const backBtn = root.querySelector('#btn-back-summary');
+  if (backBtn) {
+    backBtn.addEventListener('click', () => {
+      appState.selectedBatchSet = null;
+      if (appState.lastBatchResult) {
+        renderBatchSummaryTable(root, appState.lastBatchResult, getCurrentTab());
+      } else {
+        runCalculationAndRenderResults();
+      }
+    });
+  }
+
+  const csvBtn = root.querySelector('#btn-export-csv');
+  if (csvBtn) {
+    csvBtn.addEventListener('click', () => {
+      downloadCsvReport(solution, complexity, meta);
+    });
+  }
+
+  const printBtn = root.querySelector('#btn-print-pdf');
+  if (printBtn) {
+    printBtn.addEventListener('click', () => {
+      triggerPrintReport(solution, complexity, {
+        ...meta,
+        svgViewMode: appState.svgViewMode
+      });
+    });
+  }
+
+  root.querySelectorAll('[data-svg-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.svgMode;
+      if (next !== appState.svgViewMode) {
+        appState.svgViewMode = next;
+        const viz = root.querySelector('#svg-viz-container');
+        if (viz) {
+          viz.innerHTML = appState.svgViewMode === 'bars'
+            ? renderAllBarsSvgView(solution, 'ui-bars')
+            : renderPatternsSvgView(solution, 'ui-pat');
+        }
+        root.querySelectorAll('[data-svg-mode]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.svgMode === appState.svgViewMode);
+        });
+      }
+    });
+  });
+
+  root.querySelectorAll('[data-bar-check]').forEach((cb) => {
+    cb.addEventListener('change', () => {
+      const num = Number(cb.dataset.barCheck);
+      if (cb.checked) {
+        appState.checkedBars.add(num);
+      } else {
+        appState.checkedBars.delete(num);
+      }
+      const tr = root.querySelector(`[data-bar-row="${num}"]`);
+      if (tr) tr.classList.toggle('bar-done-row', cb.checked);
+    });
+  });
+}
+
+/* Модальное окно вставки из Excel */
+function openPasteModal() {
+  const modal = document.getElementById('excel-paste-modal');
+  const textarea = document.getElementById('excel-paste-textarea');
+  const msg = document.getElementById('excel-paste-msg');
+  if (!modal || !textarea) return;
+
+  if (msg) msg.textContent = '';
+  textarea.value = '';
+  modal.classList.remove('hidden');
+
+  if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+    navigator.clipboard.readText().then((txt) => {
+      if (txt && !textarea.value) {
+        textarea.value = txt;
+      }
+    }).catch(() => {});
+  }
+  setTimeout(() => textarea.focus(), 50);
+}
+
+function closePasteModal() {
+  const modal = document.getElementById('excel-paste-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function bindGlobalControls() {
+  const resetBtn = document.getElementById('btn-reset-defaults');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      appState.persisted = createDefaultState();
+      appState.validationErrors = [];
+      clearCalculatedView();
+      savePersistedState();
+      renderApp();
+    });
+  }
+
+  const modalCancel = document.getElementById('excel-paste-cancel');
+  const modalApply = document.getElementById('excel-paste-apply');
+  const modal = document.getElementById('excel-paste-modal');
+  const textarea = document.getElementById('excel-paste-textarea');
+  const msg = document.getElementById('excel-paste-msg');
+
+  if (modalCancel) modalCancel.addEventListener('click', closePasteModal);
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closePasteModal();
+    });
+  }
+
+  if (modalApply && textarea) {
+    modalApply.addEventListener('click', () => {
+      const parsed = parseClipboardParts(textarea.value);
+      if (parsed.length === 0) {
+        if (msg) {
+          msg.textContent = 'Не найдено ни одной валидной строки формата «Длина [Tab/пробел/;] Кол-во».';
+        }
+        return;
+      }
+      const tab = getCurrentTab();
+      const defAngle = tab.id === 'frame_facade' ? 45 : 90;
+      tab.customItems = parsed.map((item) => ({
+        ...item,
+        angleLeft: defAngle,
+        angleRight: defAngle
+      }));
+      appState.validationErrors = [];
+      clearCalculatedView();
+      savePersistedState();
+      closePasteModal();
+      renderApp();
+    });
+  }
+}
+
+function initApp() {
+  try {
+    bindGlobalControls();
+    renderApp();
+  } catch (err) {
+    const banner = document.getElementById('validation-banner');
+    if (banner) {
+      banner.classList.remove('hidden');
+      banner.innerHTML = `<strong>Ошибка инициализации:</strong> ${appEscapeHtml(err && err.message ? err.message : String(err))}`;
+    }
+    throw err;
+  }
+}
+
+if (typeof document !== 'undefined') {
+  if (document.getElementById('tabs-nav')) {
+    initApp();
+  } else {
+    document.addEventListener('DOMContentLoaded', initApp);
+  }
+}
+})();
+  </script>
+</body>
+</html>
