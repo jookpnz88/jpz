@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Раскрой блока пенопласта — ЧПУ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+ <div class="brand"><i></i><h1>Раскрой пенопласта</h1><button class="q" type="button" aria-label="Подсказка" data-tip="Блок 2000×1200×1000 мм под станок с горячей струной. Струна ходит только в плоскости X (длина) – Y (высота) и режет насквозь на всю глубину Z.">?</button></div>
+ <div class="stat"><span>Объём деталей <b id="lv">0</b> м³</span><span>КПИ (оценка) <b id="lk">0</b> %</span></div>
+ <span class="grow"></span>
+ <button id="save" type="button">Сохранить</button><button id="load" type="button">Загрузить</button>
+</header>
+
+<main class="app">
+<aside class="side">
+ <section class="card">
+  <div class="ch"><h2>Детали, мм</h2><button class="q" type="button" aria-label="Подсказка" data-tip="Пустое «Кол-во» = авто: деталь занимает блок по максимуму.&#10;Число = ровно столько штук, они укладываются первыми.&#10;Несколько авто-деталей делят блок поровну.&#10;Приоритет: чем выше, тем раньше деталь укладывается.">?</button><span class="grow"></span><button id="add" type="button" class="ghost">+ Добавить</button><button id="clear" type="button" class="ghost">Очистить</button></div>
+  <div class="tw"><table id="ptable"><thead><tr><th>Название</th><th>Длина</th><th>Ширина</th><th>Высота</th><th>Кол-во</th><th>Прио.</th><th></th></tr></thead><tbody></tbody></table></div>
+  <div class="msg" id="msg"></div>
+  <button id="calc" type="button" class="main wide">Рассчитать раскрой</button>
+ </section>
+
+ <section class="card">
+  <div class="ch"><h2>Параметры</h2><button class="q" type="button" aria-label="Подсказка" data-tip="Пропил — ширина реза струны, учитывается между деталями.&#10;Положение блока: блок лежит длинной стороной вдоль X; можно повернуть на 90° (Z = 1200 или 1000). В режиме «Авто» выбирается вариант, где помещается больше.&#10;Стратегия «Минимум остатков» стремится оставить один крупный остаток.">?</button></div>
+  <div class="grid">
+   <label>Цена блока, руб.<input type="number" id="price" min="0" value="9000"></label>
+   <label>Пропил, мм<input type="number" id="gap" min="0" step="1" value="0"></label>
+   <label>Положение блока<select id="orient"><option value="auto" selected>Авто (лучшее)</option><option value="a">Z = 1200, высота 1000</option><option value="b">Z = 1000, высота 1200</option></select></label>
+   <label>Стратегия<select id="strat"><option value="max">Макс. экономия</option><option value="rem">Минимум остатков</option><option value="fast" selected>Быстрый расчёт</option></select></label>
+   <label class="chk"><input type="checkbox" id="rot">Поворот на все оси</label>
+   <label class="chk"><input type="checkbox" id="spread" checked>Остатки в цене детали</label>
+  </div>
+  <div class="rem-banner" id="remBanner" hidden>
+   <span id="remBannerText"></span>
+   <button type="button" id="restoreBlock">Вернуть полный блок</button>
+  </div>
+  <details id="blockDetails"><summary>Размер блока</summary>
+   <div class="grid" style="margin-top:8px">
+    <label>Длина, мм<input type="number" id="bl" min="1" step="1" value="2000"></label>
+    <label>Ширина, мм<input type="number" id="bw" min="1" step="1" value="1200"></label>
+    <label>Высота, мм<input type="number" id="bh" min="1" step="1" value="1000"></label>
+   </div></details>
+ </section>
+</aside>
+
+<section class="stage">
+ <div class="tbar">
+  <select id="layerSel" aria-label="Слой"><option value="-1">Все слои</option></select>
+  <label><input type="checkbox" id="showRem" checked>Остатки</label>
+  <button id="vReset" type="button">Сброс камеры</button>
+ </div>
+ <div id="view"><div id="tip"></div></div>
+ <section class="card dock info" id="info">
+  <div class="ihead">
+   <div class="tabs"><button type="button" class="tab on" data-tab="res">Результаты и цена</button><button type="button" class="tab" data-tab="rem">Остатки</button><button class="q" type="button" aria-label="Подсказка" data-tip="КПИ = объём деталей / объём блока.&#10;Если включено «Остатки в цене детали», отходы распределяются на детали: цена / КПИ. Иначе деталь стоит только за свой объём, а остатки считаются отдельно.">?</button></div>
+   <div class="chips"><span>Деталей <b id="chipN">—</b></span><span>КПИ <b id="chipK">—</b></span><span>Итого <b id="chipT">—</b></span></div>
+   <span class="grow"></span>
+   <button type="button" id="infoToggle" class="ghost">Свернуть</button>
+  </div>
+  <div id="ibody">
+   <div id="paneRes">
+    <table id="rtable"><thead><tr><th>Деталь</th><th>Размеры, мм</th><th class="r">Кол-во</th><th class="r">Объём шт., м³</th><th class="r">Общий объём, м³</th><th class="r">Цена за шт., руб.</th><th class="r">Сумма, руб.</th></tr></thead><tbody></tbody></table>
+    <div class="sum" id="sum"></div>
+    <button id="csv" type="button" style="margin-top:8px">Экспорт в CSV</button>
+   </div>
+   <div id="paneRem" hidden>
+    <table id="remt"><thead><tr><th>№</th><th>Размеры, мм</th><th class="r">Объём, м³</th><th class="r">Докрой <span class="badge">тест</span></th></tr></thead><tbody></tbody></table>
+   </div>
+  </div>
+ </section>
+</section>
+</main>
+<div id="tq" role="tooltip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script type="module" src="src/ui.js"></script>
+</body>
+</html>
