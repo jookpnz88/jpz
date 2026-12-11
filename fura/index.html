@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Логистика: Укладка Контейнера</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.8/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.8/vfs_fonts.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { margin: 0; overflow: hidden; background-color: #f8fafc; font-family: 'Inter', sans-serif; }
+        
+        /* Исправление для правильного ресайза и центрирования камеры */
+        #canvas-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; cursor: default; overflow: hidden; }
+        #canvas-container canvas { display: block; width: 100% !important; height: 100% !important; outline: none; touch-action: none; }
+        
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .draggable-item { cursor: grab; transition: all 0.2s ease; }
+        .draggable-item:active { cursor: grabbing; }
+        .drag-over { border-top: 2px solid #10b981; opacity: 0.8; }
+        
+        input[type="checkbox"] {
+            accent-color: #10b981;
+        }
+    </style>
+</head>
+<body class="flex h-screen w-screen text-slate-800 select-none">
+
+    <!-- Узкая и современная боковая панель управления -->
+    <div class="w-[360px] bg-white shadow-[4px_0_24px_rgba(0,0,0,0.03)] z-20 flex flex-col h-full relative border-r border-slate-200/60 flex-shrink-0">
+        <!-- Стильный темный заголовок -->
+        <div class="p-5 bg-slate-900 text-white flex-shrink-0 rounded-br-2xl shadow-md">
+            <div class="flex justify-between items-center mb-1">
+                <h1 class="text-[15px] font-bold tracking-wider text-slate-100">LOGI<span class="text-emerald-400">PACK</span></h1>
+                <span class="text-[9px] bg-slate-800 px-2 py-0.5 rounded-full uppercase font-bold tracking-wider text-slate-400 border border-slate-700">v4.0 PRO</span>
+            </div>
+            <p class="text-[11px] text-slate-400 font-medium mt-2 flex items-center gap-1.5">
+                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+                13600 x 2450 x 2450 мм | 20 т
+            </p>
+        </div>
+
+        <div class="p-5 overflow-y-auto flex-grow">
+            <!-- Форма добавления -->
+            <div class="mb-6">
+                <h2 id="formTitle" class="text-sm font-bold tracking-wide text-slate-800 mb-3 uppercase">Новый груз</h2>
+                
+                <div class="mb-3">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Наименование</label>
+                    <input type="text" id="inputName" placeholder="Напр. Паллета Евро" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:bg-white transition-all placeholder:text-slate-300">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Длина (мм)</label>
+                        <input type="number" id="inputL" value="1200" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:bg-white transition-all" min="100">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Ширина (мм)</label>
+                        <input type="number" id="inputW" value="800" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:bg-white transition-all" min="100">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Высота (мм)</label>
+                        <input type="number" id="inputH" value="1000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:bg-white transition-all" min="100">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Вес шт (кг)</label>
+                        <input type="number" id="inputWeight" value="500" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:bg-white transition-all" min="1">
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Количество (шт)</label>
+                        <input type="number" id="inputQty" value="1" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:bg-white transition-all font-semibold text-emerald-700" min="1">
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-2.5 mb-5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <label class="flex items-center group cursor-pointer">
+                        <input type="checkbox" id="inputPriority" class="w-4 h-4 rounded text-emerald-500 bg-white border-slate-300 focus:ring-emerald-500 focus:ring-2">
+                        <span class="ml-2.5 text-[13px] font-semibold text-slate-600 group-hover:text-slate-900 transition-colors">Высокий приоритет</span>
+                    </label>
+                    <label class="flex items-center group cursor-pointer">
+                        <input type="checkbox" id="inputStackable" class="w-4 h-4 rounded text-emerald-500 bg-white border-slate-300 focus:ring-emerald-500 focus:ring-2">
+                        <span class="ml-2.5 text-[13px] text-slate-600 group-hover:text-slate-900 transition-colors">Можно штабелировать</span>
+                    </label>
+                    <label class="flex items-center group cursor-pointer">
+                        <input type="checkbox" id="inputRotatable" checked class="w-4 h-4 rounded text-emerald-500 bg-white border-slate-300 focus:ring-emerald-500 focus:ring-2">
+                        <span class="ml-2.5 text-[13px] text-slate-600 group-hover:text-slate-900 transition-colors">Авто-вращение (90°)</span>
+                    </label>
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="btnAdd" class="flex-grow bg-slate-900 hover:bg-slate-800 text-white font-medium py-2.5 px-4 rounded-xl transition-all text-sm shadow-sm active:scale-95">
+                        Добавить
+                    </button>
+                    <button id="btnImportCsv" class="bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-600 p-2.5 rounded-xl transition-all shadow-sm active:scale-95" title="Импорт (CSV)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </button>
+                    <button id="btnExportCsv" class="bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-600 p-2.5 rounded-xl transition-all shadow-sm active:scale-95" title="Экспорт (CSV)">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </button>
+                    <input type="file" id="csvInput" accept=".csv" class="hidden">
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-sm font-bold tracking-wide text-slate-800 uppercase">Список грузов</h2>
+                <button id="btnClear" class="text-[11px] font-bold text-red-500 hover:text-red-600 uppercase hidden transition-colors focus:outline-none">Очистить</button>
+            </div>
+            
+            <div id="palletList" class="space-y-2.5 pb-6 min-h-[100px]">
+                <div class="text-[13px] text-slate-400 italic text-center mt-6" id="emptyState">Список пуст. Добавьте первый груз.</div>
+            </div>
+        </div>
+
+        <div class="p-5 border-t border-slate-100 bg-white/50 backdrop-blur-sm flex-shrink-0">
+            <div class="grid grid-cols-2 gap-2 mb-3">
+                <select id="selQuality" title="Время поиска укладки" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-[12px] font-semibold text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+                    <option value="2000">Быстро · 2 с</option>
+                    <option value="6000" selected>Стандарт · 6 с</option>
+                    <option value="20000">Глубоко · 20 с</option>
+                </select>
+                <select id="selObjective" title="Целевая функция" class="px-2 py-2 bg-slate-50 border border-slate-200 rounded-lg text-[12px] font-semibold text-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/50">
+                    <option value="volume" selected>Макс. объём</option>
+                    <option value="count">Макс. кол-во шт</option>
+                </select>
+            </div>
+            <button id="btnPack" class="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-3.5 px-4 rounded-xl shadow-[0_4px_20px_rgba(16,185,129,0.3)] hover:shadow-[0_4px_25px_rgba(16,185,129,0.5)] transition-all transform active:scale-[0.98] cursor-pointer">
+                РАСЧЕТ
+            </button>
+        </div>
+    </div>
+
+    <!-- 3D Сцена -->
+    <div class="flex-grow relative bg-[#f8fafc]">
+        <div id="canvas-container"></div>
+
+        <!-- Тултип -->
+        <div id="palletTooltip" class="fixed hidden bg-slate-900/90 backdrop-blur text-white p-3 rounded-xl shadow-2xl border border-white/10 text-xs pointer-events-none z-50 whitespace-nowrap transition-opacity"></div>
+
+        <!-- Верхняя правая панель (Инструменты + Статистика) -->
+        <div class="fixed top-5 right-5 flex flex-col items-end gap-3 z-30 pointer-events-none">
+            
+            <!-- Панель кнопок -->
+            <div class="flex items-center gap-2 pointer-events-auto">
+                <button id="btnUndo" disabled class="bg-white/80 backdrop-blur-xl hover:bg-white disabled:opacity-40 disabled:pointer-events-none text-slate-700 p-2.5 rounded-xl shadow-[0_4px_15px_rgba(0,0,0,0.05)] border border-white transition-all cursor-pointer" title="Отменить (Ctrl+Z)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                </button>
+                <button id="btnRedo" disabled class="bg-white/80 backdrop-blur-xl hover:bg-white disabled:opacity-40 disabled:pointer-events-none text-slate-700 p-2.5 rounded-xl shadow-[0_4px_15px_rgba(0,0,0,0.05)] border border-white transition-all cursor-pointer" title="Повторить (Ctrl+Y)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+                </button>
+                <div class="w-px h-6 bg-slate-200 mx-1"></div>
+                <button id="btnResetCamera" class="bg-white/80 backdrop-blur-xl hover:bg-white text-slate-700 p-2.5 rounded-xl shadow-[0_4px_15px_rgba(0,0,0,0.05)] border border-white transition-all cursor-pointer" title="Сбросить вид камеры">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+            </div>
+            
+            <!-- Окно статистики (Матовое стекло) -->
+            <div id="overlayStats" class="text-[13px] text-slate-600 bg-white/70 backdrop-blur-xl p-5 rounded-2xl shadow-[0_8px_30px_rgba(0,0,0,0.08)] border border-white/60 w-72 hidden flex-col gap-3 pointer-events-auto transform origin-top-right transition-all">
+                <div class="flex justify-between items-center border-b border-slate-200/60 pb-2">
+                    <span class="font-medium">В контейнере:</span>
+                    <span id="statCount" class="font-bold text-slate-900">0 / 0 шт</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-200/60 pb-2">
+                    <span class="font-medium">Общий вес:</span>
+                    <span id="statWeight" class="font-bold text-slate-900">0 / 20000 кг</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-200/60 pb-2">
+                    <span class="font-medium">Объем:</span>
+                    <span id="statVolume" class="font-bold text-slate-900">0 / 0 м³</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-200/60 pb-2">
+                    <span class="font-medium">Заполнение:</span>
+                    <span id="statUtil" class="font-bold text-slate-900">0 %</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-200/60 pb-2" title="Положение центра тяжести по длине: 0% — у кабины, 100% — у дверей">
+                    <span class="font-medium">Центр тяжести:</span>
+                    <span id="statCog" class="font-bold text-slate-900">—</span>
+                </div>
+                <div class="flex justify-between items-center border-b border-slate-200/60 pb-2">
+                    <span class="font-medium">Свободная длина:</span>
+                    <span id="statLength" class="font-bold text-emerald-600">13600 мм</span>
+                </div>
+                <div class="justify-between items-center text-red-500 hidden border-b border-slate-200/60 pb-2" id="statUnplaced">
+                    <span class="font-medium flex items-center gap-1.5"><div class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div> Не влезло:</span>
+                    <span id="statUnplacedCount" class="font-bold">0 шт</span>
+                </div>
+                <button id="btnExport" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl transition-all mt-2 text-xs flex items-center justify-center gap-2 cursor-pointer shadow-md active:scale-95">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                    СКАЧАТЬ СХЕМУ (PDF)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script id="packerEngineSrc">
+/* ==========================================================================
+ * PackerEngine v4 — 3D-укладка грузов в контейнер/фуру
+ *
+ * Алгоритм:
+ *   1. Декодер: Maximal Empty Spaces (MES) + best-fit скоринг с анти-«щелевым» штрафом,
+ *      два якоря (левая/правая стенка), 2 ориентации, проверка опоры (>=70%) и запрета штабеля.
+ *   2. Метаэвристика: BRKGA (Biased Random-Key Genetic Algorithm) — хромосома кодирует
+ *      порядок загрузки, предпочтительную ориентацию и стратегию скоринга.
+ *   3. Начальная популяция — детерминированные эвристики (по площади/объёму/высоте/весу/типам),
+ *      плюс «тёплый старт» из предыдущего лучшего решения.
+ *   Правила штабелирования: (1) верхний груз стоит только на штабелируемых; (2) площадь основания нижнего груза
+ *   не меньше площади основания верхнего (проверяется для КАЖДОГО груза, на который опирается верхний);
+ *   (3) опора >= 70%; (4) при разрешённом штабеле сначала стараемся ставить груз на ОДИНАКОВЫЙ (бонус в скоринге).
+ *   Группировка одинаковых грузов рядом — мягкий критерий отбора: сравнивается только при равных
+ *   приоритете, заполнении и длине (в пределах 200 мм), то есть никогда не за счёт заполнения.
+ *   4. Независимый валидатор validate() — проверяет результат отдельным кодом.
+ *
+ * Оси: x — длина контейнера, y — высота, z — ширина (как в исходной программе).
+ * Чистый JS без DOM: работает в Node, Web Worker и на главном потоке.
+ * ========================================================================== */
+(function (root) {
+    'use strict';
+
+    const DEFAULT_CONTAINER = { length: 13600, width: 2450, height: 2450, maxWeight: 20000 };
+
+    const SUPPORT_MIN = 0.70;   // доля площади основания, которая должна опираться на нижний ярус
+    const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+
+    function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+            a = (a + 0x6D2B79F5) >>> 0;
+            let t = a;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+    }
+
+    /** Проверка габаритов: ограничений по размеру нет, требуется лишь положительность.
+     *  Груз, не помещающийся в контейнер в любой ориентации, попадает в «не влезло». null = ок. */
+    function checkDims(l, w, h) {
+        if (!(l > 0 && w > 0 && h > 0)) return 'Габариты должны быть положительными';
+        return null;
+    }
+
+    /** Разворачиваем типы грузов (qty) в отдельные экземпляры. */
+    function prepare(types, C, objective) {
+        const inst = [];
+        const keyIds = new Map();   // «одинаковый груз» = одинаковые габариты (независимо от ориентации)
+        for (let ti = 0; ti < types.length; ti++) {
+            const t = types[ti];
+            const q = Math.max(0, t.qty | 0);
+            let ors;
+            if (t.forceRotated) ors = [[t.w, t.l]];
+            else if (t.rotatable === false) ors = [[t.l, t.w]];
+            else ors = t.l !== t.w ? [[t.l, t.w], [t.w, t.l]] : [[t.l, t.w]];
+            ors = ors.filter(o => o[0] <= C.length && o[1] <= C.width && t.h <= C.height);
+            const vol = t.l * t.w * t.h;
+            const sig = Math.min(t.l, t.w) + 'x' + Math.max(t.l, t.w) + 'x' + t.h;
+            if (!keyIds.has(sig)) keyIds.set(sig, keyIds.size);
+            const ik = keyIds.get(sig);
+            for (let k = 0; k < q; k++) {
+                inst.push({
+                    t: ti, l: t.l, w: t.w, h: t.h, weight: t.weight, stack: !!t.stackable, pri: !!t.isPriority,
+                    ors, vol, ik, val: objective === 'count' ? 1 : vol
+                });
+            }
+        }
+        return inst;
+    }
+
+    // ---------------------------------------------------------------------
+    //  Декодер: порядок -> укладка (Maximal Empty Spaces)
+    // ---------------------------------------------------------------------
+    // SB — бонус (в мм «эквивалента позиции») за установку на опору, которая на >=70% состоит из ОДИНАКОВЫХ грузов.
+    // Две стратегии без бонуса оставлены, чтобы генетика могла отказаться от правила, если оно мешает заполнению.
+    const STRATS = [
+        { A: 1.0, B: 0.25, C: 0.02, WZ: 2, WX: 1.0, SB: 1500 },   // вдоль длины, низ приоритетнее
+        { A: 1.0, B: 1.20, C: 0.02, WZ: 2, WX: 1.0, SB: 1500 },   // «башни»: сначала вверх
+        { A: 0.6, B: 0.10, C: 0.60, WZ: 2, WX: 1.0, SB: 1500 },   // ряд за рядом (сначала ширина)
+        { A: 1.0, B: 0.05, C: 0.30, WZ: 3, WX: 0.5, SB: 1500 },   // плоский слой, строгая борьба со щелями
+        { A: 1.0, B: 0.25, C: 0.02, WZ: 2, WX: 1.0, SB: 0 },      // как #0, без бонуса одинаковых
+        { A: 0.6, B: 0.10, C: 0.60, WZ: 2, WX: 1.0, SB: 0 }       // как #2, без бонуса одинаковых
+    ];
+
+    function makeCtx(inst, C, useCoh) {
+        const n = inst.length;
+        let nKeys = 0;
+        for (const it of inst) if (it.ik + 1 > nKeys) nKeys = it.ik + 1;
+        let minSmall = Infinity, minH = Infinity;
+        for (const it of inst) {
+            minSmall = Math.min(minSmall, it.l, it.w);
+            minH = Math.min(minH, it.h);
+        }
+        if (!isFinite(minSmall)) { minSmall = 1; minH = 1; }
+        return {
+            inst, C, n, minSmall, minH, useCoh, nKeys,
+            bi: new Int32Array(n), bx: new Int32Array(n), by: new Int32Array(n), bz: new Int32Array(n),
+            bl: new Int32Array(n), bw: new Int32Array(n), bh: new Int32Array(n),
+            cnt: 0, unplaced: [], fit: null
+        };
+    }
+
+    function contains(a, b) {
+        return a.x0 <= b.x0 && a.y0 <= b.y0 && a.z0 <= b.z0 && a.x1 >= b.x1 && a.y1 >= b.y1 && a.z1 >= b.z1;
+    }
+
+    function splitSpaces(spaces, x0, y0, z0, x1, y1, z1, minSmall, minH) {
+        const cands = [];
+        let wI = 0;
+        for (let i = 0; i < spaces.length; i++) {
+            const s = spaces[i];
+            if (s.x0 >= x1 || s.x1 <= x0 || s.y0 >= y1 || s.y1 <= y0 || s.z0 >= z1 || s.z1 <= z0) { spaces[wI++] = s; continue; }
+            if (x0 - s.x0 >= minSmall) cands.push({ x0: s.x0, y0: s.y0, z0: s.z0, x1: x0, y1: s.y1, z1: s.z1 });
+            if (s.x1 - x1 >= minSmall) cands.push({ x0: x1, y0: s.y0, z0: s.z0, x1: s.x1, y1: s.y1, z1: s.z1 });
+            if (z0 - s.z0 >= minSmall) cands.push({ x0: s.x0, y0: s.y0, z0: s.z0, x1: s.x1, y1: s.y1, z1: z0 });
+            if (s.z1 - z1 >= minSmall) cands.push({ x0: s.x0, y0: s.y0, z0: z1, x1: s.x1, y1: s.y1, z1: s.z1 });
+            if (y0 - s.y0 >= minH) cands.push({ x0: s.x0, y0: s.y0, z0: s.z0, x1: s.x1, y1: y0, z1: s.z1 });
+            if (s.y1 - y1 >= minH) cands.push({ x0: s.x0, y0: y1, z0: s.z0, x1: s.x1, y1: s.y1, z1: s.z1 });
+        }
+        spaces.length = wI;
+        for (let i = 0; i < cands.length; i++) {
+            const c = cands[i];
+            let dominated = false;
+            for (let k = 0; k < spaces.length && !dominated; k++) if (contains(spaces[k], c)) dominated = true;
+            for (let k = 0; k < cands.length && !dominated; k++) {
+                if (k === i) continue;
+                const o = cands[k];
+                if (contains(o, c) && (!contains(c, o) || k < i)) dominated = true;
+            }
+            if (!dominated) spaces.push(c);
+        }
+    }
+
+    /** Один прогон декодера. order — Int32Array/Array индексов экземпляров, rotKeys — гены ориентации, stratIdx — стратегия. */
+    function decode(ctx, order, rotKeys, stratIdx) {
+        const { inst, C, n, minSmall, minH, bi, bx, by, bz, bl, bw, bh } = ctx;
+        const S = STRATS[stratIdx];
+        const spaces = [{ x0: 0, y0: 0, z0: 0, x1: C.length, y1: C.height, z1: C.width }];
+        const tops = new Map();      // y верхней грани -> боксы (для проверки опоры)
+        const bottoms = new Map();   // y нижней грани -> боксы (чтобы нештабелируемый груз не подпирал верхние)
+        let cnt = 0, totalW = 0, maxX = 0, priVal = 0, val = 0, vol = 0, coh = 0;
+        const byKey = new Array(ctx.nKeys);   // уложенные грузы по ключу «одинаковости» (для группировки)
+        const unplaced = [];
+
+        for (let oi = 0; oi < n; oi++) {
+            const id = order[oi];
+            const it = inst[id];
+            if (it.ors.length === 0 || totalW + it.weight > C.maxWeight) { unplaced.push(id); continue; }
+
+            let bestSc = Infinity, bX = 0, bY = 0, bZ = 0, bL = 0, bW = 0;
+            const rk = rotKeys[id];
+            let mode = 0;
+            if (it.ors.length === 2) mode = rk < 0.25 ? 1 : (rk > 0.75 ? 2 : 0);
+
+            for (let pass = 0; pass < 2 && bestSc === Infinity; pass++) {
+                const oFrom = pass === 0 && mode === 2 ? 1 : 0;
+                const oTo = pass === 0 && mode === 1 ? 1 : it.ors.length;
+                for (let si = 0; si < spaces.length; si++) {
+                    const s = spaces[si];
+                    const dx = s.x1 - s.x0, dy = s.y1 - s.y0, dz = s.z1 - s.z0;
+                    if (dy < it.h) continue;
+                    for (let oo = oFrom; oo < oTo; oo++) {
+                        const l = it.ors[oo][0], w = it.ors[oo][1];
+                        if (l > dx || w > dz) continue;
+                        const rx = dx - l, rz = dz - w;
+                        const base = s.x0 * S.A + s.y0 * S.B + (rx > 0 && rx < minSmall ? rx * S.WX : 0);
+                        for (let a = 0; a < 2; a++) {
+                            if (a === 1 && rz === 0) break;
+                            const z = a === 0 ? s.z0 : s.z1 - w;
+                            const sc = base + z * S.C + (rz > 0 && rz < minSmall ? rz * S.WZ : 0);
+                            const lw = l * w;
+                            if ((s.y0 > 0 ? sc - S.SB : sc) >= bestSc) continue;
+                            if (bottoms.size) {     // новый груз окажется ПОД уже стоящим: допустимо, только если он штабелируемый и не меньше верхнего
+                                const ba = bottoms.get(s.y0 + it.h);
+                                if (ba) {
+                                    let hit = false;
+                                    const xe = s.x0 + l, ze = z + w;
+                                    for (let q = 0; q < ba.length; q++) {
+                                        const j = ba[q];
+                                        if (Math.min(xe, bx[j] + bl[j]) - Math.max(s.x0, bx[j]) > 0 && Math.min(ze, bz[j] + bw[j]) - Math.max(z, bz[j]) > 0
+                                            && (!it.stack || lw < bl[j] * bw[j])) { hit = true; break; }
+                                    }
+                                    if (hit) continue;
+                                }
+                            }
+                            let sc2 = sc;
+                            if (s.y0 > 0) {            // проверка опоры
+                                const arr = tops.get(s.y0);
+                                if (!arr) continue;
+                                let area = 0, same = 0, bad = false;
+                                const xe = s.x0 + l, ze = z + w;
+                                for (let q = 0; q < arr.length; q++) {
+                                    const j = arr[q];
+                                    const ix = Math.min(xe, bx[j] + bl[j]) - Math.max(s.x0, bx[j]);
+                                    if (ix <= 0) continue;
+                                    const iz = Math.min(ze, bz[j] + bw[j]) - Math.max(z, bz[j]);
+                                    if (iz <= 0) continue;
+                                    const lo = inst[bi[j]];
+                                    if (!lo.stack || bl[j] * bw[j] < lw) { bad = true; break; }   // нижний запрещён или меньше верхнего
+                                    area += ix * iz;
+                                    if (lo.ik === it.ik) same += ix * iz;
+                                }
+                                if (bad || area < SUPPORT_MIN * lw) continue;
+                                if (S.SB && same >= SUPPORT_MIN * lw) sc2 = sc - S.SB;      // ставим на одинаковые — в первую очередь
+                                if (sc2 >= bestSc) continue;
+                            }
+                            bestSc = sc2; bX = s.x0; bY = s.y0; bZ = z; bL = l; bW = w;
+                        }
+                    }
+                }
+                if (mode === 0) break;      // второй проход нужен только если ориентация была ограничена
+            }
+
+            if (bestSc === Infinity) { unplaced.push(id); continue; }
+
+            bi[cnt] = id; bx[cnt] = bX; by[cnt] = bY; bz[cnt] = bZ; bl[cnt] = bL; bw[cnt] = bW; bh[cnt] = it.h;
+            const topY = bY + it.h;
+            if (ctx.useCoh) {            // контакт с уже уложенными ОДИНАКОВЫМИ грузами (вертикальный контакт весит вдвое)
+                let kl = byKey[it.ik];
+                if (!kl) { kl = []; byKey[it.ik] = kl; }
+                const x1 = bX + bL, z1 = bZ + bW;
+                for (let q = 0; q < kl.length; q++) {
+                    const j = kl[q];
+                    const jx1 = bx[j] + bl[j], jz1 = bz[j] + bw[j], jy1 = by[j] + bh[j];
+                    const ox = Math.min(x1, jx1) - Math.max(bX, bx[j]);
+                    const oz = Math.min(z1, jz1) - Math.max(bZ, bz[j]);
+                    const oy = Math.min(topY, jy1) - Math.max(bY, by[j]);
+                    if (oy > 0 && oz > 0 && (bX === jx1 || x1 === bx[j])) coh += oy * oz;
+                    if (oy > 0 && ox > 0 && (bZ === jz1 || z1 === bz[j])) coh += oy * ox;
+                    if (ox > 0 && oz > 0 && (bY === jy1 || topY === by[j])) coh += 2 * ox * oz;
+                }
+                kl.push(cnt);
+            }
+            let arr = tops.get(topY);
+            if (!arr) { arr = []; tops.set(topY, arr); }
+            arr.push(cnt);
+            if (bY > 0) {
+                let ba = bottoms.get(bY);
+                if (!ba) { ba = []; bottoms.set(bY, ba); }
+                ba.push(cnt);
+            }
+            cnt++;
+            totalW += it.weight; val += it.val; vol += it.vol;
+            if (it.pri) priVal += it.val;
+            if (bX + bL > maxX) maxX = bX + bL;
+            splitSpaces(spaces, bX, bY, bZ, bX + bL, topY, bZ + bW, minSmall, minH);
+        }
+        ctx.cnt = cnt;
+        ctx.unplaced = unplaced;
+        return { pri: priVal, val, vol, maxX, coh, placed: cnt, weight: totalW };
+    }
+
+    /** Лексикографическое сравнение (<0: a лучше):
+     *  приоритетные грузы → заполнение (объём/число штук) → длина занятой части (с шагом 200 мм) →
+     *  группировка одинаковых грузов → точная длина. Группировка влияет только при равном заполнении. */
+    const LEN_BUCKET = 200;
+    function compare(a, b) {
+        if (a.pri !== b.pri) return b.pri - a.pri;
+        if (a.val !== b.val) return b.val - a.val;
+        const ba = Math.ceil(a.maxX / LEN_BUCKET), bb = Math.ceil(b.maxX / LEN_BUCKET);
+        if (ba !== bb) return ba - bb;
+        if ((a.coh || 0) !== (b.coh || 0)) return (b.coh || 0) - (a.coh || 0);
+        return a.maxX - b.maxX;
+    }
+
+    function snapshot(ctx) {
+        const boxes = [];
+        for (let k = 0; k < ctx.cnt; k++) {
+            const id = ctx.bi[k];
+            boxes.push({ i: id, t: ctx.inst[id].t, x: ctx.bx[k], y: ctx.by[k], z: ctx.bz[k], l: ctx.bl[k], w: ctx.bw[k], h: ctx.bh[k] });
+        }
+        return { boxes, unplaced: ctx.unplaced.map(id => ({ i: id, t: ctx.inst[id].t })) };
+    }
+
+    // ---------------------------------------------------------------------
+    //  BRKGA
+    // ---------------------------------------------------------------------
+    function solve(payload, opts) {
+        opts = opts || {};
+        const t0 = now();
+        const C = Object.assign({}, DEFAULT_CONTAINER, payload.container || {});
+        const inst = prepare(payload.items || [], C, opts.objective);
+        const n = inst.length;
+        const timeMs = opts.timeMs != null ? opts.timeMs : 4000;
+        const seed = opts.seed != null ? opts.seed : 12345;
+        const rnd = mulberry32(seed);
+        const stallGens = opts.stallGens != null ? opts.stallGens : 500;
+
+        const emptyFit = { pri: 0, val: 0, vol: 0, maxX: 0, coh: 0, placed: 0, weight: 0 };
+        if (n === 0) {
+            return { boxes: [], unplaced: [], order: [], fit: emptyFit, stats: buildStats({ boxes: [] }, inst, C, 0), meta: { gens: 0, decodes: 0, ms: 0, seed } };
+        }
+
+        const ctx = makeCtx(inst, C, opts.cohesion !== false);
+        const NS = STRATS.length;
+        const P = n <= 40 ? 60 : (n <= 150 ? 40 : (n <= 400 ? 24 : 16));
+        const nElite = Math.max(2, Math.round(P * 0.2));
+        const nMut = Math.max(2, Math.round(P * 0.15));
+        const rho = 0.7;
+        const G = 2 * n + 1;
+
+        let decodes = 0, gens = 0;
+        let best = null;   // { fit, snap, keys }
+
+        const idxArr = new Array(n);
+        function evaluate(keys) {
+            for (let i = 0; i < n; i++) idxArr[i] = i;
+            idxArr.sort((a, b) => keys[a] - keys[b] || a - b);
+            const rotKeys = ctxRot(keys, n);
+            const s = Math.min(NS - 1, Math.floor(keys[2 * n] * NS));
+            const fit = decode(ctx, idxArr, rotKeys, s);
+            decodes++;
+            if (!best || compare(fit, best.fit) < 0) {
+                best = { fit, snap: snapshot(ctx), keys: keys.slice(), order: idxArr.slice() };
+                return { fit, improved: true };
+            }
+            return { fit, improved: false };
+        }
+        const rotBuf = new Float64Array(n);
+        function ctxRot(keys, nn) { for (let i = 0; i < nn; i++) rotBuf[i] = keys[nn + i]; return rotBuf; }
+
+        function keysFromOrder(order, strat) {
+            const k = new Float64Array(G);
+            for (let r = 0; r < n; r++) k[order[r]] = (r + 0.5) / n;
+            for (let i = 0; i < n; i++) k[n + i] = 0.5;
+            k[2 * n] = (strat + 0.5) / NS;
+            return k;
+        }
+        function randomKeys() {
+            const k = new Float64Array(G);
+            for (let i = 0; i < G; i++) k[i] = rnd();
+            return k;
+        }
+
+        // --- детерминированные стартовые порядки ---
+        const ids = Array.from({ length: n }, (_, i) => i);
+        const fp = i => inst[i].l * inst[i].w;
+        const mx = i => Math.max(inst[i].l, inst[i].w);
+        const priFirst = (cmpf) => (a, b) => (inst[b].pri - inst[a].pri) || cmpf(a, b) || (a - b);
+        const typeFp = i => fp(i);
+        const gv = [];
+        for (const it of inst) gv[it.ik] = (gv[it.ik] || 0) + it.vol;
+        const sorters = [
+            (a, b) => fp(b) - fp(a),
+            (a, b) => inst[b].vol - inst[a].vol,
+            (a, b) => inst[b].h - inst[a].h || fp(b) - fp(a),
+            (a, b) => mx(b) - mx(a) || fp(b) - fp(a),
+            (a, b) => (inst[a].stack - inst[b].stack) || fp(b) - fp(a),           // нештабелируемые вниз/первыми
+            (a, b) => typeFp(b) - typeFp(a) || inst[a].ik - inst[b].ik,           // группировка одинаковых
+            (a, b) => gv[inst[b].ik] - gv[inst[a].ik] || inst[a].ik - inst[b].ik || fp(b) - fp(a),   // крупные группы первыми
+            (a, b) => inst[b].weight - inst[a].weight,                            // тяжёлые вниз
+            (a, b) => inst[b].weight / inst[b].vol - inst[a].weight / inst[a].vol // плотные первыми
+        ];
+
+        const pop = [];
+        if (opts.warmOrder && opts.warmOrder.length === n) {
+            for (let s = 0; s < NS; s++) pop.push({ keys: keysFromOrder(opts.warmOrder, s) });
+            if (opts.warmKeys && opts.warmKeys.length === G) pop.push({ keys: Float64Array.from(opts.warmKeys) });
+        }
+        for (let si = 0; si < sorters.length && pop.length < Math.floor(P * 0.6); si++) {
+            const ord = ids.slice().sort(priFirst(sorters[si]));
+            for (let s = 0; s < NS && pop.length < Math.floor(P * 0.6); s++) pop.push({ keys: keysFromOrder(ord, s) });
+        }
+        while (pop.length < P) pop.push({ keys: randomKeys() });
+
+        function evalAll(list) {
+            for (const ind of list) {
+                if (now() - t0 > timeMs && best) { ind.fit = null; continue; }
+                const r = evaluate(ind.keys);
+                ind.fit = r.fit;
+            }
+        }
+        const report = (force) => {
+            if (!opts.onProgress) return;
+            const el = now() - t0;
+            if (!force && el - (report.last || -1e9) < 120) return;
+            report.last = el;
+            opts.onProgress({ pct: Math.min(1, el / timeMs), placed: best.fit.placed, total: n, vol: best.fit.vol, gens, decodes });
+        };
+
+        evalAll(pop);
+        let stall = 0, lastBestSig = best.fit.val + ':' + best.fit.maxX + ':' + best.fit.coh;
+        report(true);
+
+        while (now() - t0 < timeMs && stall < stallGens) {
+            const alive = pop.filter(p => p.fit);
+            alive.sort((a, b) => compare(a.fit, b.fit));
+            const elite = alive.slice(0, nElite);
+            const rest = alive.slice(nElite);
+            const next = elite.slice();
+            for (let i = 0; i < nMut; i++) next.push({ keys: randomKeys() });
+            while (next.length < P) {
+                const e = elite[Math.floor(rnd() * elite.length)];
+                const o = rest.length ? rest[Math.floor(rnd() * rest.length)] : alive[Math.floor(rnd() * alive.length)];
+                const child = new Float64Array(G);
+                for (let g = 0; g < G; g++) child[g] = rnd() < rho ? e.keys[g] : o.keys[g];
+                next.push({ keys: child });
+            }
+            for (let i = nElite; i < next.length; i++) next[i].fit = undefined;
+            const fresh = next.filter(p => p.fit === undefined);
+            evalAll(fresh);
+            pop.length = 0;
+            for (const p of next) pop.push(p);
+            gens++;
+            const sig = best.fit.val + ':' + best.fit.maxX + ':' + best.fit.coh;
+            if (sig !== lastBestSig) { lastBestSig = sig; stall = 0; } else stall++;
+            report(false);
+        }
+        report(true);
+
+        const snap = best.snap;
+        return {
+            boxes: snap.boxes, unplaced: snap.unplaced, order: best.order, keys: Array.from(best.keys), fit: best.fit,
+            stats: buildStats(snap, inst, C, best.fit.weight),
+            meta: { gens, decodes, ms: Math.round(now() - t0), seed, pop: P }
+        };
+    }
+
+    function buildStats(snap, inst, C, weight) {
+        let vol = 0, mx = 0, cx = 0, cy = 0, cz = 0;
+        for (const b of snap.boxes) {
+            const wgt = inst[b.i].weight;
+            vol += b.l * b.w * b.h;
+            if (b.x + b.l > mx) mx = b.x + b.l;
+            cx += (b.x + b.l / 2) * wgt; cy += (b.y + b.h / 2) * wgt; cz += (b.z + b.w / 2) * wgt;
+        }
+        const cvol = C.length * C.width * C.height;
+        return {
+            placed: snap.boxes.length, total: inst.length, unplaced: inst.length - snap.boxes.length,
+            volume: vol, utilization: vol / cvol, usedLength: mx, freeLength: C.length - mx, weight,
+            cog: weight > 0 ? { x: cx / weight, y: cy / weight, z: cz / weight } : null
+        };
+    }
+
+    // ---------------------------------------------------------------------
+    //  Независимый валидатор (не использует код декодера)
+    // ---------------------------------------------------------------------
+    function validate(result, items, container, opts) {
+        const C = Object.assign({}, DEFAULT_CONTAINER, container || {});
+        const supportMin = opts && opts.supportMin != null ? opts.supportMin : SUPPORT_MIN;
+        const errors = [];
+        const inst = prepare(items, C);
+        const nTotal = inst.length;
+        const raw = [];  // экземпляры без фильтра по контейнеру — для сверки ориентации
+        items.forEach((t, ti) => { for (let k = 0; k < Math.max(0, t.qty | 0); k++) raw.push({ t, ti }); });
+        const B = result.boxes;
+        const seen = new Set();
+        let weight = 0;
+
+        for (const b of B) {
+            if (seen.has(b.i)) errors.push(`дубликат экземпляра ${b.i}`);
+            seen.add(b.i);
+            const r = raw[b.i];
+            if (!r) { errors.push(`неизвестный экземпляр ${b.i}`); continue; }
+            const t = r.t;
+            if (b.h !== t.h) errors.push(`#${b.i}: высота изменена`);
+            const okA = b.l === t.l && b.w === t.w, okB = b.l === t.w && b.w === t.l;
+            let allowed;
+            if (t.forceRotated) allowed = okB; else if (t.rotatable === false) allowed = okA; else allowed = okA || okB;
+            if (!allowed) errors.push(`#${b.i}: недопустимая ориентация ${b.l}×${b.w}`);
+            if (b.x < 0 || b.y < 0 || b.z < 0 || b.x + b.l > C.length || b.y + b.h > C.height || b.z + b.w > C.width)
+                errors.push(`#${b.i}: выход за пределы контейнера`);
+            weight += t.weight;
+        }
+        if (weight > C.maxWeight) errors.push(`перегруз: ${weight} > ${C.maxWeight}`);
+        if (B.length + result.unplaced.length !== nTotal) errors.push(`потеряны грузы: ${B.length}+${result.unplaced.length}≠${nTotal}`);
+
+        for (let a = 0; a < B.length; a++) {
+            const p = B[a];
+            for (let c = a + 1; c < B.length; c++) {
+                const q = B[c];
+                if (p.x < q.x + q.l && p.x + p.l > q.x && p.y < q.y + q.h && p.y + p.h > q.y && p.z < q.z + q.w && p.z + p.w > q.z)
+                    errors.push(`пересечение #${p.i} и #${q.i}`);
+            }
+            if (p.y > 0) {
+                let area = 0;
+                for (let c = 0; c < B.length; c++) {
+                    if (c === a) continue;
+                    const q = B[c];
+                    if (q.y + q.h !== p.y) continue;
+                    const ix = Math.min(p.x + p.l, q.x + q.l) - Math.max(p.x, q.x);
+                    const iz = Math.min(p.z + p.w, q.z + q.w) - Math.max(p.z, q.z);
+                    if (ix > 0 && iz > 0) {
+                        if (!raw[q.i] || !raw[q.i].t.stackable) errors.push(`#${p.i} стоит на нештабелируемом #${q.i}`);
+                        if (q.l * q.w < p.l * p.w) errors.push(`#${p.i} опирается на груз #${q.i} с меньшим основанием`);
+                        area += ix * iz;
+                    }
+                }
+                if (area < supportMin * p.l * p.w - 1e-6) errors.push(`#${p.i}: опора ${(100 * area / (p.l * p.w)).toFixed(0)}% < ${supportMin * 100}%`);
+            }
+        }
+        return { ok: errors.length === 0, errors };
+    }
+
+    const api = { DEFAULT_CONTAINER, SUPPORT_MIN, STRATS, checkDims, prepare, solve, compare, validate, mulberry32 };
+    if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    root.PackerEngine = api;
+})(typeof globalThis !== 'undefined' ? globalThis : (typeof self !== 'undefined' ? self : this));
+
+    </script>
+    <script>
+        const CONTAINER = { length: 13600, width: 2450, height: 2450, maxWeight: 20000 };
+        const SUPPORT_MIN = PackerEngine.SUPPORT_MIN;     // единый порог опоры (70%) для авто- и ручной укладки
+        function escapeHtml(v) { return String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        let palletTypes = [];
+        let editingId = null;
+        let draggedIndex = null;
+        let lastPackResult = { placed: [], unplaced: [], weight: 0 };
+        let bestGlobalResult = null; 
+        let globalCounter = 0; 
+        
+        function getDistinctColor(index) {
+            const hue = (index * 137.508) % 360; 
+            const saturation = 35 + (index % 5) * 5; 
+            const lightness = 65 + (index % 4) * 5;  
+            const s = saturation / 100;
+            const l = lightness / 100;
+            const a = s * Math.min(l, 1 - l);
+            const f = n => {
+                const k = (n + hue / 30) % 12;
+                const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+                return Math.round(255 * color).toString(16).padStart(2, '0');
+            };
+            return `#${f(0)}${f(8)}${f(4)}`;
+        }
+
+        let placedMeshes = [];
+        let selectedMeshes = [];
+        let hoveredMesh = null;
+        let dragMesh = null;
+        let isDragging = false;
+        let historyStack = [];
+        let historyStep = -1;
+        const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+        const dragOffset = new THREE.Vector3();
+        const intersectPt = new THREE.Vector3();
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        const containerDiv = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xf8fafc); 
+
+        const initWidth = containerDiv.clientWidth || window.innerWidth - 360;
+        const initHeight = containerDiv.clientHeight || window.innerHeight;
+
+        const camera = new THREE.PerspectiveCamera(45, initWidth / initHeight, 10, 60000);
+        camera.position.set(-7500, 6500, 9500);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        renderer.setSize(initWidth, initHeight, false); // false важно для корректной работы с CSS
+        // Тени отключены: у источника света far=500 мм при расстоянии ~15 м, поэтому тени фактически не рисовались,
+        // но тратили отдельный проход рендера каждый кадр.
+        renderer.shadowMap.enabled = false;
+        containerDiv.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.target.set(CONTAINER.length / 2, 800, CONTAINER.width / 2);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.update();
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.45);
+        dirLight.position.set(6000, 12000, 8000);
+        dirLight.castShadow = false;
+        dirLight.shadow.camera.left = -12000;
+        dirLight.shadow.camera.right = 12000;
+        dirLight.shadow.camera.top = 12000;
+        dirLight.shadow.camera.bottom = -12000;
+        scene.add(dirLight);
+
+        const containerGeo = new THREE.BoxGeometry(CONTAINER.length, CONTAINER.height, CONTAINER.width);
+        containerGeo.translate(CONTAINER.length / 2, CONTAINER.height / 2, CONTAINER.width / 2);
+        const edges = new THREE.EdgesGeometry(containerGeo);
+        const containerLines = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x94a3b8, linewidth: 1 }));
+        scene.add(containerLines);
+
+        const floorGeo = new THREE.PlaneGeometry(CONTAINER.length, CONTAINER.width);
+        floorGeo.rotateX(-Math.PI / 2);
+        floorGeo.translate(CONTAINER.length / 2, 0, CONTAINER.width / 2);
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, side: THREE.DoubleSide });
+        const floor = new THREE.Mesh(floorGeo, floorMat);
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const gridHelper = new THREE.GridHelper(30000, 60, 0xe2e8f0, 0xf1f5f9);
+        gridHelper.position.set(CONTAINER.length / 2, -2, CONTAINER.width / 2);
+        scene.add(gridHelper);
+
+        const itemsGroup = new THREE.Group();
+        scene.add(itemsGroup);
+
+        // Функция обновления компоновки для идеального центрирования
+        function updateLayout() {
+            const width = containerDiv.clientWidth;
+            const height = containerDiv.clientHeight;
+            if (width <= 0 || height <= 0) return;
+            
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height, false);
+            markDirty(); renderer.render(scene, camera); // Мгновенный перерендер против мерцания
+        }
+
+        window.addEventListener('resize', updateLayout);
+        const resizeObserver = new ResizeObserver(updateLayout);
+        resizeObserver.observe(containerDiv);
+
+        let needsRender = true;
+        function markDirty() { needsRender = true; }
+        // Рендер только при изменении сцены/камеры (раньше — 60 кадров/с даже в простое)
+        function animate() {
+            requestAnimationFrame(animate);
+            const camMoved = controls.update();
+            if (camMoved || needsRender) { needsRender = false; renderer.render(scene, camera); }
+        }
+        window.onload = animate;
+
+        const elements = {
+            name: document.getElementById('inputName'), l: document.getElementById('inputL'),
+            w: document.getElementById('inputW'), h: document.getElementById('inputH'),
+            weight: document.getElementById('inputWeight'), qty: document.getElementById('inputQty'),
+            stackable: document.getElementById('inputStackable'), rotatable: document.getElementById('inputRotatable'),
+            priority: document.getElementById('inputPriority'), btnAdd: document.getElementById('btnAdd'),
+            btnClear: document.getElementById('btnClear'), list: document.getElementById('palletList'),
+            btnPack: document.getElementById('btnPack'), btnExport: document.getElementById('btnExport'),
+            formTitle: document.getElementById('formTitle'), btnResetCamera: document.getElementById('btnResetCamera'),
+            btnUndo: document.getElementById('btnUndo'), btnRedo: document.getElementById('btnRedo'),
+            overlayStats: document.getElementById('overlayStats'),
+            btnImportCsv: document.getElementById('btnImportCsv'), csvInput: document.getElementById('csvInput'),
+            btnExportCsv: document.getElementById('btnExportCsv')
+        };
+
+        function generateId() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+        function customAlert(msg) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-5 right-5 bg-slate-800 text-white px-5 py-3 rounded-xl shadow-[0_10px_40px_rgba(0,0,0,0.2)] z-50 transition-all duration-300 text-sm font-medium transform translate-y-0 opacity-100';
+            toast.textContent = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(10px)'; setTimeout(() => toast.remove(), 300); }, 3500);
+        }
+
+        function createTextTexture(text, colorHex, l, w) {
+            const canvas = document.createElement('canvas');
+            const pixelsPerMm = 512 / Math.max(l, w);
+            canvas.width = Math.round(l * pixelsPerMm);
+            canvas.height = Math.round(w * pixelsPerMm);
+            
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = colorHex;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            const fontSize = Math.round(350 * pixelsPerMm);
+            ctx.font = `${fontSize}px Inter, sans-serif`;
+            ctx.fillStyle = '#000000'; 
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+            
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.generateMipmaps = true;
+            return texture;
+        }
+
+        const geoCache = new Map(), edgeCache = new Map(), texCache = new Map();
+        function getBoxGeo(l, w, h) {
+            const k = l + 'x' + w + 'x' + h; let g = geoCache.get(k);
+            if (!g) { g = new THREE.BoxGeometry(l, h, w); geoCache.set(k, g); }
+            return g;
+        }
+        function getEdgeGeo(l, w, h) {
+            const k = l + 'x' + w + 'x' + h; let g = edgeCache.get(k);
+            if (!g) { g = new THREE.EdgesGeometry(getBoxGeo(l, w, h)); edgeCache.set(k, g); }
+            return g;
+        }
+        function getTopTexture(item, l, w) {
+            const k = item.displayNum + '|' + item.colorHex + '|' + l + 'x' + w; let t = texCache.get(k);
+            if (!t) { t = createTextTexture(item.displayNum.toString(), item.colorHex, l, w); texCache.set(k, t); }
+            return t;
+        }
+        function disposeCaches() {
+            geoCache.forEach(g => g.dispose()); edgeCache.forEach(g => g.dispose()); texCache.forEach(t => t.dispose());
+            geoCache.clear(); edgeCache.clear(); texCache.clear();
+        }
+        // Полная очистка группы с освобождением GPU-памяти (раньше геометрии, материалы и текстуры не освобождались)
+        function clearItemsGroup() {
+            itemsGroup.children.forEach(m => {
+                if (Array.isArray(m.material)) new Set(m.material).forEach(x => x.dispose());
+                m.children.forEach(c => { if (c.material) c.material.dispose(); });
+            });
+            while (itemsGroup.children.length > 0) itemsGroup.remove(itemsGroup.children[0]);
+            disposeCaches();
+        }
+
+        function buildPalletMesh(item, l, w, h, x, y, z, isInside = true) {
+            const geo = getBoxGeo(l, w, h);
+            const matSide = new THREE.MeshStandardMaterial({ color: item.colorHex, roughness: 0.7 });
+            const matTop = new THREE.MeshStandardMaterial({ map: getTopTexture(item, l, w), roughness: 0.7 });
+            const mats = [matSide, matSide, matTop, matSide, matSide, matSide];
+
+            const mesh = new THREE.Mesh(geo, mats);
+            mesh.position.set(x + l / 2, y + h / 2, z + w / 2);
+
+            const edgeColor = isInside ? 0x000000 : 0xff0000;
+            const edges = new THREE.LineSegments(
+                getEdgeGeo(l, w, h),
+                new THREE.LineBasicMaterial({ color: edgeColor, linewidth: 1, transparent: true, opacity: 0.6 })
+            );
+            mesh.add(edges);
+
+            mesh.userData = { item: item, l: l, w: w, h: h };
+            return mesh;
+        }
+
+        function updateMeshDimensions(mesh, newL, newW) {
+            const u = mesh.userData;
+            u.l = newL;
+            u.w = newW;
+            mesh.geometry = getBoxGeo(u.l, u.w, u.h);                        // геометрии общие (кэш) — не dispose
+            if (mesh.children[0]) mesh.children[0].geometry = getEdgeGeo(u.l, u.w, u.h);
+            if (Array.isArray(mesh.material)) {
+                mesh.material[2].map = getTopTexture(u.item, u.l, u.w);
+                mesh.material[2].needsUpdate = true;
+            }
+            markDirty();
+        }
+
+        window.cancelInlineEdit = () => {
+            editingId = null;
+            renderList();
+        };
+
+        window.saveInlineEdit = (id) => {
+            const item = palletTypes.find(p => p.id === id);
+            if (!item) return;
+            
+            const l = parseInt(document.getElementById(`inlineL_${id}`).value);
+            const w = parseInt(document.getElementById(`inlineW_${id}`).value);
+            const h = parseInt(document.getElementById(`inlineH_${id}`).value);
+            const weight = parseInt(document.getElementById(`inlineWeight_${id}`).value);
+            const qty = parseInt(document.getElementById(`inlineQty_${id}`).value);
+            
+            if (isNaN(l) || isNaN(w) || isNaN(h) || isNaN(weight) || isNaN(qty) || l<=0 || w<=0 || h<=0 || weight<=0 || qty<=0) {
+                customAlert("Введите корректные габариты и вес!"); return;
+            }
+            const dimErrInline = PackerEngine.checkDims(l, w, h);
+            if (dimErrInline) { customAlert(dimErrInline); return; }
+
+            bestGlobalResult = null;
+
+            item.name = document.getElementById(`inlineName_${id}`).value.trim() || `Груз ${item.displayNum}`;
+            item.l = l;
+            item.w = w;
+            item.h = h;
+            item.weight = weight;
+            item.qty = qty;
+            item.stackable = document.getElementById(`inlineStackable_${id}`).checked;
+            item.rotatable = document.getElementById(`inlineRotatable_${id}`).checked;
+            item.isPriority = document.getElementById(`inlinePriority_${id}`).checked;
+
+            placedMeshes.forEach(m => {
+                if (m.userData && m.userData.item && m.userData.item.id === id) {
+                    m.userData.item = item;
+                }
+            });
+
+            editingId = null;
+            renderList();
+        };
+
+        function renderList() {
+            elements.list.innerHTML = '';
+            if (palletTypes.length === 0) {
+                elements.list.innerHTML = '<div class="text-[13px] text-slate-400 italic text-center mt-6">Список пуст. Добавьте первый груз.</div>';
+                elements.btnClear.classList.add('hidden');
+                return;
+            }
+            elements.btnClear.classList.remove('hidden');
+
+            palletTypes.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = "draggable-item bg-white border border-slate-100 shadow-[0_2px_10px_rgba(0,0,0,0.02)] rounded-xl p-3.5 text-sm flex flex-col gap-2.5 hover:shadow-[0_4px_15px_rgba(0,0,0,0.06)] transition-all relative group";
+                if (item.isPriority) div.classList.add('border-l-4', 'border-l-emerald-500');
+                
+                div.draggable = editingId !== item.id;
+                div.addEventListener('dragstart', (e) => {
+                    if (editingId === item.id) { e.preventDefault(); return; }
+                    draggedIndex = index;
+                    e.dataTransfer.effectAllowed = 'move';
+                    setTimeout(() => div.classList.add('opacity-40'), 0);
+                });
+                div.addEventListener('dragend', () => div.classList.remove('opacity-40'));
+                div.addEventListener('dragover', (e) => { e.preventDefault(); div.classList.add('drag-over'); });
+                div.addEventListener('dragleave', () => div.classList.remove('drag-over'));
+                div.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    div.classList.remove('drag-over');
+                    if (draggedIndex === null || draggedIndex === index) return;
+                    const draggedItem = palletTypes.splice(draggedIndex, 1)[0];
+                    palletTypes.splice(index, 0, draggedItem);
+                    draggedIndex = null;
+                    bestGlobalResult = null; // Сброс при ручной сортировке
+                    renderList();
+                });
+
+                if (editingId === item.id) {
+                    div.innerHTML = `
+                        <div class="flex flex-col gap-2.5">
+                            <input type="text" id="inlineName_${item.id}" value="${escapeHtml(item.name)}" class="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded text-sm font-semibold focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                            <div class="grid grid-cols-3 gap-2">
+                                <div><label class="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">Длина</label><input type="number" id="inlineL_${item.id}" value="${item.l}" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs focus:outline-none focus:border-emerald-500"></div>
+                                <div><label class="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">Ширина</label><input type="number" id="inlineW_${item.id}" value="${item.w}" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs focus:outline-none focus:border-emerald-500"></div>
+                                <div><label class="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">Высота</label><input type="number" id="inlineH_${item.id}" value="${item.h}" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs focus:outline-none focus:border-emerald-500"></div>
+                                <div><label class="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">Вес шт</label><input type="number" id="inlineWeight_${item.id}" value="${item.weight}" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs focus:outline-none focus:border-emerald-500"></div>
+                                <div><label class="block text-[9px] font-bold text-slate-400 uppercase mb-0.5">Кол-во</label><input type="number" id="inlineQty_${item.id}" value="${item.qty}" class="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs text-emerald-700 font-semibold focus:outline-none focus:border-emerald-500"></div>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1.5">
+                                <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer"><input type="checkbox" id="inlineStackable_${item.id}" ${item.stackable ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-500"> Штабель</label>
+                                <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer"><input type="checkbox" id="inlineRotatable_${item.id}" ${item.rotatable ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-500"> Вращение</label>
+                                <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer"><input type="checkbox" id="inlinePriority_${item.id}" ${item.isPriority ? 'checked' : ''} class="w-3.5 h-3.5 accent-emerald-500"> Важно</label>
+                            </div>
+                            <div class="flex gap-2 mt-2">
+                                <button onclick="saveInlineEdit('${item.id}')" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-bold transition-colors">Сохранить</button>
+                                <button onclick="cancelInlineEdit()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-1.5 rounded-lg text-xs font-bold transition-colors">Отмена</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    div.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div class="flex items-center gap-2.5 relative">
+                                <span class="absolute -left-3 text-slate-300 cursor-grab text-lg leading-none opacity-0 group-hover:opacity-100 transition-opacity" title="Перетащите для сортировки">⋮</span>
+                                <div class="w-3.5 h-3.5 rounded-full shadow-inner border border-black/10" style="background-color: ${item.colorHex}"></div>
+                                <span class="font-bold text-slate-800 text-[13px] tracking-tight truncate max-w-[150px]">№${item.displayNum}. ${escapeHtml(item.name)}</span>
+                            </div>
+                            <div class="flex gap-1 text-slate-400">
+                                <button class="w-6 h-6 flex items-center justify-center rounded-md ${item.forceRotated ? 'text-emerald-600 bg-emerald-50' : 'hover:text-slate-800 hover:bg-slate-100'} transition-colors" onclick="toggleRotate('${item.id}')" title="Повернуть габариты">⟳</button>
+                                <button class="w-6 h-6 flex items-center justify-center rounded-md hover:text-blue-600 hover:bg-blue-50 transition-colors" onclick="editItem('${item.id}')" title="Редактировать">✎</button>
+                                <button class="w-6 h-6 flex items-center justify-center rounded-md hover:text-red-500 hover:bg-red-50 transition-colors" onclick="deleteItem('${item.id}')" title="Удалить">✕</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[11.5px] text-slate-500">
+                            <div><span class="text-slate-400">Габариты:</span> <span class="font-semibold text-slate-700">${item.l}×${item.w}×${item.h}</span></div>
+                            <div><span class="text-slate-400">Кол-во:</span> <span class="font-semibold text-slate-700">${item.qty} шт</span></div>
+                            <div><span class="text-slate-400">Вес 1шт:</span> <span class="font-semibold text-slate-700">${item.weight} кг</span></div>
+                            <div><span class="text-slate-400">Итого:</span> <span class="font-semibold text-slate-700">${item.weight * item.qty} кг</span></div>
+                            <div class="col-span-2 text-[10px] mt-1 pt-1.5 border-t border-slate-100 text-slate-400 flex items-center gap-2">
+                                ${item.stackable ? '<span class="text-emerald-600">✓ Штабель</span>' : '✕ Без штабеля'} 
+                                <span class="text-slate-300">•</span>
+                                ${item.forceRotated ? '<span class="text-amber-500">🔒 Повернут</span>' : (item.rotatable ? '✓ Вращение' : '✕ Фиксирован')}
+                                ${item.isPriority ? '<span class="text-slate-300">•</span> <span class="text-red-500 font-bold uppercase">Важно</span>' : ''}
+                            </div>
+                        </div>
+                    `;
+                }
+                elements.list.appendChild(div);
+            });
+        }
+
+        window.deleteItem = (id) => { bestGlobalResult = null; palletTypes = palletTypes.filter(p => p.id !== id); renderList(); };
+        window.toggleRotate = (id) => {
+            bestGlobalResult = null;
+            const item = palletTypes.find(p => p.id === id);
+            if (item) {
+                item.forceRotated = !item.forceRotated;
+                renderList();
+            }
+        };
+
+        window.editItem = (id) => {
+            editingId = id;
+            renderList();
+        };
+
+        elements.btnAdd.addEventListener('click', () => {
+            const l = parseInt(elements.l.value), w = parseInt(elements.w.value), h = parseInt(elements.h.value);
+            const weight = parseInt(elements.weight.value), qty = parseInt(elements.qty.value);
+            
+            if (isNaN(l) || isNaN(w) || isNaN(h) || isNaN(weight) || isNaN(qty) || l<=0 || w<=0 || h<=0 || weight<=0 || qty<=0) {
+                customAlert("Введите корректные габариты и вес!"); return;
+            }
+            const dimErr = PackerEngine.checkDims(l, w, h);
+            if (dimErr) { customAlert(dimErr); return; }
+
+            bestGlobalResult = null; // Сброс при добавлении/изменении
+            globalCounter++;
+
+            const payload = {
+                id: generateId(),
+                displayNum: globalCounter,
+                colorHex: getDistinctColor(globalCounter - 1),
+                name: elements.name.value.trim() || `Груз ${globalCounter}`,
+                l, w, h, weight, qty,
+                stackable: elements.stackable.checked,
+                rotatable: elements.rotatable.checked,
+                isPriority: elements.priority.checked,
+                forceRotated: false
+            };
+
+            palletTypes.push(payload);
+            renderList();
+        });
+
+        // Обработка CSV
+        elements.btnImportCsv.addEventListener('click', () => elements.csvInput.click());
+        elements.csvInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const text = event.target.result;
+                const lines = text.split('\n');
+                let imported = 0, skipped = 0;
+                let delimiter = text.includes(';') ? ';' : ',';
+                
+                for (let i = 0; i < lines.length; i++) {
+                     if (!lines[i].trim()) continue;
+                     const row = lines[i].split(delimiter).map(s => s.trim().replace(/^"|"$/g, ''));
+                     if (row.length >= 4) {
+                         const name = row[0];
+                         const l = parseInt(row[1]);
+                         const w = parseInt(row[2]);
+                         const h = parseInt(row[3]);
+                         const weight = parseFloat(row[4]) || 500;
+                         const qty = parseInt(row[5]) || 1;
+
+                         if (!isNaN(l) && !isNaN(w) && !isNaN(h) && PackerEngine.checkDims(l, w, h)) { skipped++; }
+                         else if (!isNaN(l) && !isNaN(w) && !isNaN(h)) {
+                             globalCounter++;
+                             palletTypes.push({
+                                id: generateId(),
+                                displayNum: globalCounter,
+                                colorHex: getDistinctColor(globalCounter - 1),
+                                name: name || `Груз ${globalCounter}`,
+                                l, w, h, weight, qty,
+                                stackable: false,
+                                rotatable: true,
+                                isPriority: false,
+                                forceRotated: false
+                             });
+                             imported++;
+                         }
+                     }
+                }
+                if (imported > 0) {
+                    bestGlobalResult = null; // Сброс при импорте
+                    customAlert(`Импортировано грузов: ${imported} шт.` + (skipped ? ` Пропущено вне допустимых габаритов: ${skipped}.` : ''));
+                    renderList();
+                } else {
+                    customAlert("Не найдено корректных данных в CSV.");
+                }
+                elements.csvInput.value = '';
+            };
+            reader.readAsText(file, 'UTF-8');
+        });
+
+        elements.btnExportCsv.addEventListener('click', () => {
+            if (palletTypes.length === 0) { customAlert("Список пуст!"); return; }
+            let csvContent = "Наименование;Длина (мм);Ширина (мм);Высота (мм);Вес 1 шт (кг);Кол-во (шт)\n";
+            palletTypes.forEach(p => {
+                csvContent += `${p.name};${p.l};${p.w};${p.h};${p.weight};${p.qty}\n`;
+            });
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", "Список_грузов.csv");
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+
+        elements.btnClear.addEventListener('click', () => {
+            palletTypes = []; globalCounter = 0;
+            lastPackResult = { placed: [], unplaced: [], weight: 0 };
+            bestGlobalResult = null;
+            placedMeshes = []; selectedMeshes = []; dragMesh = null; hoveredMesh = null; isDragging = false;
+            historyStack = []; historyStep = -1; updateHistoryButtons();
+            controls.enabled = true;
+            editingId = null;
+            renderList();
+            clearItemsGroup(); markDirty();
+            elements.overlayStats.classList.add('hidden'); elements.overlayStats.classList.remove('flex');
+        });
+
+        elements.btnResetCamera.addEventListener('click', () => {
+            camera.position.set(-7500, 6500, 9500);
+            controls.target.set(CONTAINER.length / 2, 800, CONTAINER.width / 2);
+            controls.update(); markDirty();
+        });
+
+        // Система истории
+        function updateHistoryButtons() {
+            elements.btnUndo.disabled = historyStep <= 0;
+            elements.btnRedo.disabled = historyStep >= historyStack.length - 1;
+        }
+
+        function saveHistoryState() {
+            const meshes = itemsGroup.children.filter(c => c.type === 'Mesh');
+            const snapshot = meshes.map(m => ({
+                item: { ...m.userData.item },
+                l: m.userData.l,
+                w: m.userData.w,
+                h: m.userData.h,
+                posX: m.position.x,
+                posY: m.position.y,
+                posZ: m.position.z
+            }));
+
+            historyStack = historyStack.slice(0, historyStep + 1);
+            historyStack.push(snapshot);
+            if (historyStack.length > 50) historyStack.shift();
+            else historyStep++;
+            updateHistoryButtons();
+        }
+
+        function applyHistoryState(stepIndex) {
+            if (stepIndex < 0 || stepIndex >= historyStack.length) return;
+            historyStep = stepIndex;
+            const snapshot = historyStack[historyStep];
+
+            clearItemsGroup();
+            placedMeshes = []; selectedMeshes = []; hoveredMesh = null; dragMesh = null; isDragging = false; controls.enabled = true;
+
+            snapshot.forEach(s => {
+                const x = s.posX - s.l / 2, y = s.posY - s.h / 2, z = s.posZ - s.w / 2;
+                const mesh = buildPalletMesh(s.item, s.l, s.w, s.h, x, y, z, true);
+                itemsGroup.add(mesh);
+                placedMeshes.push(mesh);
+            });
+
+            syncSceneState(); updateHistoryButtons();
+        }
+
+        elements.btnUndo.addEventListener('click', () => { if (historyStep > 0) applyHistoryState(historyStep - 1); });
+        elements.btnRedo.addEventListener('click', () => { if (historyStep < historyStack.length - 1) applyHistoryState(historyStep + 1); });
+
+        // Авто-Алгоритм и 3D Физика
+        function syncSceneState() {
+            markDirty();
+            let totalWeight = 0, totalVolume = 0, maxPlacedX = 0;
+            let packed = [], unplaced = [];
+            placedMeshes = itemsGroup.children.filter(c => c.type === 'Mesh');
+
+            placedMeshes.forEach(m => {
+                const u = m.userData;
+                const minX = m.position.x - u.l / 2, maxX = m.position.x + u.l / 2;
+                const minY = m.position.y - u.h / 2, maxY = m.position.y + u.h / 2;
+                const minZ = m.position.z - u.w / 2, maxZ = m.position.z + u.w / 2;
+
+                const isInside = (minX >= -5 && maxX <= CONTAINER.length + 5 && minZ >= -5 && maxZ <= CONTAINER.width + 5 && minY >= -5 && maxY <= CONTAINER.height + 5);
+
+                if (isInside) {
+                    totalWeight += u.item.weight;
+                    totalVolume += (u.l * u.w * u.h);
+                    if (maxX > maxPlacedX) maxPlacedX = maxX;
+                    packed.push({ x: Math.max(0, Math.round(minX)), y: Math.max(0, Math.round(minY)), z: Math.max(0, Math.round(minZ)), l: u.l, w: u.w, h: u.h, item: u.item });
+                    if (m.children[0] && m !== hoveredMesh) m.children[0].material.color.setHex(0x000000);
+                } else {
+                    unplaced.push(u.item);
+                    if (m.children[0] && m !== hoveredMesh) m.children[0].material.color.setHex(0xff0000);
+                }
+            });
+
+            lastPackResult = { placed: packed, unplaced: unplaced, weight: totalWeight };
+
+            const totalCount = placedMeshes.length;
+            document.getElementById('statCount').textContent = `${packed.length} / ${totalCount} шт`;
+            const weightEl = document.getElementById('statWeight');
+            weightEl.textContent = `${Math.round(totalWeight)} / ${CONTAINER.maxWeight} кг`;
+            if (totalWeight > CONTAINER.maxWeight) weightEl.classList.add('text-red-500'); else weightEl.classList.remove('text-red-500');
+
+            const maxVol = (CONTAINER.length * CONTAINER.width * CONTAINER.height) / 1e9;
+            const usedVol = totalVolume / 1e9;
+            document.getElementById('statVolume').textContent = `${usedVol.toFixed(1)} / ${maxVol.toFixed(1)} м³`;
+            document.getElementById('statUtil').textContent = `${(100 * usedVol / maxVol).toFixed(1)} %`;
+            let cogNum = 0;
+            packed.forEach(p => { cogNum += (p.x + p.l / 2) * p.item.weight; });
+            document.getElementById('statCog').textContent = totalWeight > 0 ? `${(100 * cogNum / totalWeight / CONTAINER.length).toFixed(0)} % длины` : '—';
+
+            const freeLength = Math.max(0, CONTAINER.length - maxPlacedX);
+            document.getElementById('statLength').textContent = `${Math.round(freeLength)} мм`;
+
+            const unplacedEl = document.getElementById('statUnplaced');
+            if (unplaced.length > 0) {
+                unplacedEl.classList.remove('hidden'); unplacedEl.classList.add('flex');
+                document.getElementById('statUnplacedCount').textContent = `${unplaced.length} шт`;
+            } else {
+                unplacedEl.classList.add('hidden'); unplacedEl.classList.remove('flex');
+            }
+
+            if (totalCount > 0) {
+                elements.overlayStats.classList.remove('hidden');
+                elements.overlayStats.classList.add('flex');
+            }
+
+            // Восстанавливаем зеленую обводку для выделенной группы
+            selectedMeshes.forEach(m => {
+                if (m.children[0]) m.children[0].material.color.setHex(0x10b981);
+            });
+            if (hoveredMesh && hoveredMesh.children[0]) {
+                hoveredMesh.children[0].material.color.setHex(0x10b981);
+            }
+        }
+
+        function calculateSnapAndStack(rawX, rawZ, l, w, h, ignoreGroup = []) {
+            const SNAP_DIST = 140;
+            let bestX = rawX, bestZ = rawZ;
+            const others = placedMeshes.filter(m => !ignoreGroup.includes(m));
+            let stackTarget = null, maxOverlapArea = 0;
+
+            for (let m of others) {
+                const mu = m.userData;
+                if (!mu.item.stackable) continue;
+                const mTopY = m.position.y + mu.h / 2;
+                if (mTopY + h > CONTAINER.height + 15) continue;
+                const mMinX = m.position.x - mu.l / 2, mMaxX = m.position.x + mu.l / 2;
+                const mMinZ = m.position.z - mu.w / 2, mMaxZ = m.position.z + mu.w / 2;
+                const ix = Math.max(rawX - l / 2, mMinX), jx = Math.min(rawX + l / 2, mMaxX);
+                const iz = Math.max(rawZ - w / 2, mMinZ), jz = Math.min(rawZ + w / 2, mMaxZ);
+                if (ix < jx && iz < jz) {
+                    const area = (jx - ix) * (jz - iz);
+                    if (area > maxOverlapArea && area > (l * w) * 0.25) { maxOverlapArea = area; stackTarget = m; }
+                }
+            }
+
+            if (rawX > -800 && rawX < CONTAINER.length + 800 && rawZ > -800 && rawZ < CONTAINER.width + 800) {
+                if (Math.abs((bestX - l / 2) - 0) < SNAP_DIST) bestX = l / 2;
+                if (Math.abs((bestX + l / 2) - CONTAINER.length) < SNAP_DIST) bestX = CONTAINER.length - l / 2;
+                if (Math.abs((bestZ - w / 2) - 0) < SNAP_DIST) bestZ = w / 2;
+                if (Math.abs((bestZ + w / 2) - CONTAINER.width) < SNAP_DIST) bestZ = CONTAINER.width - w / 2;
+            }
+
+            const PALLET_SNAP_DIST = 200;
+            let minDx = PALLET_SNAP_DIST, minDz = PALLET_SNAP_DIST;
+            let snappedToNeighborX = false, snappedToNeighborZ = false;
+
+            for (let m of others) {
+                const mu = m.userData;
+                const mMinX = m.position.x - mu.l / 2, mMaxX = m.position.x + mu.l / 2;
+                const mMinZ = m.position.z - mu.w / 2, mMaxZ = m.position.z + mu.w / 2;
+
+                if (Math.max(rawZ - w / 2, mMinZ) < Math.min(rawZ + w / 2, mMaxZ) + 300) {
+                    const cX = [m.position.x, mMinX + l/2, mMaxX - l/2, mMaxX + l/2, mMinX - l/2];
+                    for (let cx of cX) { const d = Math.abs(rawX - cx); if (d < minDx) { minDx = d; bestX = cx; snappedToNeighborX = true; } }
+                }
+                if (Math.max(rawX - l / 2, mMinX) < Math.min(rawX + l / 2, mMaxX) + 300) {
+                    const cZ = [m.position.z, mMinZ + w/2, mMaxZ - w/2, mMaxZ + w/2, mMinZ - w/2];
+                    for (let cz of cZ) { const d = Math.abs(rawZ - cz); if (d < minDz) { minDz = d; bestZ = cz; snappedToNeighborZ = true; } }
+                }
+            }
+
+            if (!snappedToNeighborX) {
+                if (bestX - l / 2 > -SNAP_DIST && bestX - l / 2 < SNAP_DIST) bestX = l / 2;
+                if (Math.abs((bestX + l / 2) - CONTAINER.length) < SNAP_DIST) bestX = CONTAINER.length - l / 2;
+            }
+            if (!snappedToNeighborZ) {
+                if (bestZ - w / 2 > -SNAP_DIST && bestZ - w / 2 < SNAP_DIST) bestZ = w / 2;
+                if (Math.abs((bestZ + w / 2) - CONTAINER.width) < SNAP_DIST) bestZ = CONTAINER.width - w / 2;
+            }
+
+            let targetBottomY = 0;
+            const myMinX = bestX - l / 2 + 15, myMaxX = bestX + l / 2 - 15;
+            const myMinZ = bestZ - w / 2 + 15, myMaxZ = bestZ + w / 2 - 15;
+
+            for (let m of others) {
+                const mu = m.userData;
+                const mMinX = m.position.x - mu.l / 2, mMaxX = m.position.x + mu.l / 2;
+                const mMinZ = m.position.z - mu.w / 2, mMaxZ = m.position.z + mu.w / 2;
+                const mTopY = m.position.y + mu.h / 2;
+                if (myMinX < mMaxX && myMaxX > mMinX && myMinZ < mMaxZ && myMaxZ > mMinZ) {
+                    if (mTopY > targetBottomY) targetBottomY = mTopY;
+                }
+            }
+            return { x: bestX, y: targetBottomY + h / 2, z: bestZ };
+        }
+
+        function validateMeshPlacement(mesh, ignoreGroup = []) {
+            const u = mesh.userData;
+            const minX = mesh.position.x - u.l / 2, maxX = mesh.position.x + u.l / 2;
+            const minY = mesh.position.y - u.h / 2, maxY = mesh.position.y + u.h / 2;
+            const minZ = mesh.position.z - u.w / 2, maxZ = mesh.position.z + u.w / 2;
+            const collisionOthers = placedMeshes.filter(m => m !== mesh && !ignoreGroup.includes(m));
+            const TOL = 2; // Уменьшен допуск для возможности вставки впритык
+
+            for (let m of collisionOthers) {
+                const mu = m.userData;
+                const bMinX = m.position.x - mu.l / 2 + TOL, bMaxX = m.position.x + mu.l / 2 - TOL;
+                const bMinY = m.position.y - mu.h / 2 + TOL, bMaxY = m.position.y + mu.h / 2 - TOL;
+                const bMinZ = m.position.z - mu.w / 2 + TOL, bMaxZ = m.position.z + mu.w / 2 - TOL;
+                if (minX < bMaxX && maxX > bMinX && minY < bMaxY && maxY > bMinY && minZ < bMaxZ && maxZ > bMinZ) {
+                    return { valid: false, reason: "Пересечение с другим грузом!" };
+                }
+            }
+
+            const overlapsContainer = (minX < CONTAINER.length - TOL && maxX > TOL && minZ < CONTAINER.width - TOL && maxZ > TOL);
+            const strictlyInsideXZ = (minX >= -15 && maxX <= CONTAINER.length + 15 && minZ >= -15 && maxZ <= CONTAINER.width + 15);
+            if (overlapsContainer && !strictlyInsideXZ) return { valid: false, reason: "Паллета пересекает борт!" };
+            if (maxY > CONTAINER.height + 15) return { valid: false, reason: "Превышена высота!" };
+
+            if (minY > 10) {
+                let supportArea = 0, reqArea = u.l * u.w;
+                const supportOthers = placedMeshes.filter(m => m !== mesh);
+                for (let m of supportOthers) {
+                    const mu = m.userData;
+                    const mTopY = m.position.y + mu.h / 2;
+                    if (Math.abs(mTopY - minY) < 20) {
+                        const ix = Math.max(minX, m.position.x - mu.l / 2), jx = Math.min(maxX, m.position.x + mu.l / 2);
+                        const iz = Math.max(minZ, m.position.z - mu.w / 2), jz = Math.min(maxZ, m.position.z + mu.w / 2);
+                        if (ix < jx - 5 && iz < jz - 5) {
+                            if (!mu.item.stackable) return { valid: false, reason: "Нижний груз запрещено штабелировать!" };
+                            if (mu.l * mu.w < u.l * u.w) return { valid: false, reason: "Нижний груз не может быть меньше верхнего!" };
+                            supportArea += (jx - ix) * (jz - iz);
+                        }
+                    }
+                }
+                if (supportArea < reqArea * SUPPORT_MIN) return { valid: false, reason: `Нет опоры для верхнего яруса (нужно ≥ ${Math.round(SUPPORT_MIN * 100)}% площади)!` };
+            }
+            return { valid: true };
+        }
+
+        function validateGroupPlacement(group) {
+            for (let m of group) {
+                const check = validateMeshPlacement(m, group);
+                if (!check.valid) return check;
+            }
+            return { valid: true };
+        }
+
+        function updateMouseCoords(e) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            if (e.button !== 0) return;
+            markDirty();
+            updateMouseCoords(e);
+            raycaster.setFromCamera(mouse, camera);
+            const meshes = placedMeshes;
+            const intersects = raycaster.intersectObjects(meshes, false);
+
+            if (intersects.length > 0) {
+                e.stopImmediatePropagation(); e.preventDefault();
+                const hitMesh = intersects[0].object;
+
+                if (e.ctrlKey || e.metaKey) {
+                    const index = selectedMeshes.indexOf(hitMesh);
+                    if (index > -1) {
+                        selectedMeshes.splice(index, 1);
+                        if (hitMesh.children[0]) hitMesh.children[0].material.color.setHex(0x000000);
+                    } else {
+                        selectedMeshes.push(hitMesh);
+                        if (hitMesh.children[0]) hitMesh.children[0].material.color.setHex(0x10b981);
+                    }
+                    syncSceneState(); 
+                    return;
+                }
+
+                if (!selectedMeshes.includes(hitMesh)) {
+                    selectedMeshes = [hitMesh];
+                }
+                
+                dragMesh = hitMesh; isDragging = true; controls.enabled = false;
+                containerDiv.style.cursor = 'grabbing';
+                if (renderer.domElement.setPointerCapture) { try { renderer.domElement.setPointerCapture(e.pointerId); } catch(err){} }
+
+                selectedMeshes.forEach(m => {
+                    m.userData.savedPos = m.position.clone();
+                    m.userData.savedL = m.userData.l; 
+                    m.userData.savedW = m.userData.w;
+                    if (Array.isArray(m.material)) m.material.forEach(mat => { mat.transparent = true; mat.opacity = 0.85; });
+                    if (m.children[0]) m.children[0].material.color.setHex(0x10b981);
+                });
+
+                const groundPoint = new THREE.Vector3(dragMesh.position.x, 0, dragMesh.position.z);
+                dragPlane.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), groundPoint);
+                if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) dragOffset.set(dragMesh.position.x - intersectPt.x, 0, dragMesh.position.z - intersectPt.z);
+                else dragOffset.set(0, 0, 0);
+
+            } else {
+                selectedMeshes = [];
+                syncSceneState();
+            }
+        }, true);
+
+        window.addEventListener('pointermove', (e) => {
+            markDirty();
+            updateMouseCoords(e);
+            raycaster.setFromCamera(mouse, camera);
+
+            if (isDragging && dragMesh) {
+                e.stopImmediatePropagation();
+                if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+                    const rawX = intersectPt.x + dragOffset.x, rawZ = intersectPt.z + dragOffset.z;
+                    const u = dragMesh.userData;
+                    const snapped = calculateSnapAndStack(rawX, rawZ, u.l, u.w, u.h, selectedMeshes);
+                    
+                    const dx = snapped.x - dragMesh.userData.savedPos.x;
+                    const dy = snapped.y - dragMesh.userData.savedPos.y;
+                    const dz = snapped.z - dragMesh.userData.savedPos.z;
+
+                    selectedMeshes.forEach(m => {
+                        m.position.set(
+                            m.userData.savedPos.x + dx,
+                            m.userData.savedPos.y + dy,
+                            m.userData.savedPos.z + dz
+                        );
+                    });
+
+                    const check = validateGroupPlacement(selectedMeshes);
+                    const colorHex = check.valid ? 0x10b981 : 0xff0000;
+                    selectedMeshes.forEach(m => {
+                        if (m.children[0]) m.children[0].material.color.setHex(colorHex);
+                    });
+                }
+                return;
+            }
+
+            const meshes = placedMeshes;
+            const intersects = raycaster.intersectObjects(meshes, false);
+            const tooltip = document.getElementById('palletTooltip');
+
+            if (intersects.length > 0) {
+                const hitMesh = intersects[0].object;
+                if (hoveredMesh !== hitMesh) {
+                    if (hoveredMesh) syncSceneState();
+                    hoveredMesh = hitMesh;
+                    if (hoveredMesh.children[0]) hoveredMesh.children[0].material.color.setHex(0x10b981);
+                    containerDiv.style.cursor = 'grab';
+                }
+                if (!isDragging) {
+                    const u = hitMesh.userData;
+                    tooltip.innerHTML = `
+                        <div class="font-bold mb-1.5 border-b border-white/20 pb-1.5 text-[11px] text-emerald-400 uppercase tracking-wide">№${u.item.displayNum}. ${escapeHtml(u.item.name)}</div>
+                        <div class="flex flex-col gap-1 mt-1 text-slate-100 text-[11px]">
+                            <div class="flex justify-between gap-4"><span class="text-slate-400">Габариты:</span> <b>${u.item.l}x${u.item.w}x${u.item.h}</b></div>
+                            <div class="flex justify-between gap-4"><span class="text-slate-400">Вес шт:</span> <b>${u.item.weight} кг</b></div>
+                        </div>
+                    `;
+                    tooltip.style.left = (e.clientX + 15) + 'px';
+                    tooltip.style.top = (e.clientY + 15) + 'px';
+                    tooltip.classList.remove('hidden');
+                } else { tooltip.classList.add('hidden'); }
+            } else {
+                tooltip.classList.add('hidden');
+                if (hoveredMesh) { hoveredMesh = null; syncSceneState(); containerDiv.style.cursor = 'default'; }
+            }
+        }, true);
+
+        window.addEventListener('pointerup', (e) => {
+            if (!isDragging || !dragMesh) return;
+            markDirty();
+            if (renderer.domElement.releasePointerCapture) { try { renderer.domElement.releasePointerCapture(e.pointerId); } catch(err){} }
+
+            let stateChanged = false;
+            const check = validateGroupPlacement(selectedMeshes);
+            if (!check.valid) {
+                customAlert(check.reason);
+                selectedMeshes.forEach(m => {
+                    m.position.copy(m.userData.savedPos);
+                    if (m.userData.l !== m.userData.savedL) updateMeshDimensions(m, m.userData.savedL, m.userData.savedW);
+                });
+            } else {
+                selectedMeshes.forEach(m => {
+                    const posDiff = m.position.distanceTo(m.userData.savedPos);
+                    const rotDiff = m.userData.l !== m.userData.savedL;
+                    if (posDiff > 1 || rotDiff) stateChanged = true;
+                });
+            }
+
+            selectedMeshes.forEach(m => {
+                if (Array.isArray(m.material)) m.material.forEach(mat => { mat.transparent = false; mat.opacity = 1.0; });
+            });
+            isDragging = false; dragMesh = null; controls.enabled = true; containerDiv.style.cursor = hoveredMesh ? 'grab' : 'default';
+            syncSceneState(); if (stateChanged) saveHistoryState();
+        }, true);
+
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'INPUT') return;
+            markDirty();
+            if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ' && !e.shiftKey) { e.preventDefault(); if (!isDragging && historyStep > 0) applyHistoryState(historyStep - 1); return; }
+            if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyY' || (e.code === 'KeyZ' && e.shiftKey))) { e.preventDefault(); if (!isDragging && historyStep < historyStack.length - 1) applyHistoryState(historyStep + 1); return; }
+
+            if (e.code === 'Space') {
+                let groupToRotate = [];
+                if (selectedMeshes.length > 0) groupToRotate = selectedMeshes;
+                else if (hoveredMesh) groupToRotate = [hoveredMesh];
+                
+                if (groupToRotate.length === 0) return;
+                e.preventDefault();
+
+                // Сохраняем состояния до поворота
+                const oldStates = groupToRotate.map(m => ({
+                    mesh: m, l: m.userData.l, w: m.userData.w, pos: m.position.clone()
+                }));
+
+                // Находим общий центр (Bounding Box) для всей группы
+                let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+                groupToRotate.forEach(m => {
+                    minX = Math.min(minX, m.position.x - m.userData.l/2);
+                    maxX = Math.max(maxX, m.position.x + m.userData.l/2);
+                    minZ = Math.min(minZ, m.position.z - m.userData.w/2);
+                    maxZ = Math.max(maxZ, m.position.z + m.userData.w/2);
+                });
+                const cx = (minX + maxX) / 2;
+                const cz = (minZ + maxZ) / 2;
+
+                // Вращаем каждый элемент вокруг общего центра
+                groupToRotate.forEach(m => {
+                    const u = m.userData;
+                    const oldL = u.l, oldW = u.w;
+                    updateMeshDimensions(m, oldW, oldL);
+                    
+                    const newX = cx + (m.position.z - cz);
+                    const newZ = cz - (m.position.x - cx);
+                    m.position.set(newX, m.position.y, newZ);
+                });
+
+                if (!isDragging) {
+                    const check = validateGroupPlacement(groupToRotate);
+                    if (!check.valid) {
+                        customAlert("Поворот невозможен: " + check.reason);
+                        oldStates.forEach(s => {
+                            updateMeshDimensions(s.mesh, s.l, s.w); 
+                            s.mesh.position.copy(s.pos);
+                        });
+                    } else { syncSceneState(); saveHistoryState(); }
+                } else {
+                    const check = validateGroupPlacement(groupToRotate);
+                    const colorHex = check.valid ? 0x10b981 : 0xff0000;
+                    groupToRotate.forEach(m => {
+                        if (m.children[0]) m.children[0].material.color.setHex(colorHex);
+                    });
+                    
+                    // Обновляем базовые точки, чтобы перетаскивание не сбилось
+                    oldStates.forEach(s => {
+                        const sx = s.mesh.userData.savedPos.x;
+                        const sz = s.mesh.userData.savedPos.z;
+                        s.mesh.userData.savedPos.x = cx + (sz - cz);
+                        s.mesh.userData.savedPos.z = cz - (sx - cx);
+                        s.mesh.userData.savedL = s.l; 
+                        s.mesh.userData.savedW = s.w;
+                    });
+                    
+                    const dx = dragOffset.x, dz = dragOffset.z;
+                    dragOffset.x = dz; dragOffset.z = -dx;
+                }
+            }
+        });
+
+        // =====================================================================
+        //  РАСЧЁТ: PackerEngine (Maximal Empty Spaces + BRKGA) в Web Worker'ах
+        // =====================================================================
+        const WORKER_GLUE = `
+            self.onmessage = function (e) {
+                const d = e.data;
+                try {
+                    const res = PackerEngine.solve(d.payload, Object.assign({}, d.opts, { onProgress: function (p) { self.postMessage({ type: 'progress', p: p }); } }));
+                    self.postMessage({ type: 'done', res: res });
+                } catch (err) { self.postMessage({ type: 'error', message: String(err && err.stack || err) }); }
+            };`;
+
+        // Параллельный запуск: каждый воркер ищет со своим seed, берём лучший результат.
+        // Если воркеры недоступны (ограничения браузера) — считаем в основном потоке с урезанным временем.
+        function solveParallel(payload, opts, onProgress) {
+            return new Promise((resolve) => {
+                const fallback = () => setTimeout(() => {
+                    resolve(PackerEngine.solve(payload, Object.assign({}, opts, { timeMs: Math.min(opts.timeMs, 4000) })));
+                }, 30);
+                let workers = [], url = null;
+                try {
+                    const src = document.getElementById('packerEngineSrc').textContent + '\n' + WORKER_GLUE;
+                    url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+                    const nW = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+                    const results = [], progress = new Array(nW).fill(null);
+                    let finished = 0;
+                    const finish = () => {
+                        workers.forEach(w => w.terminate()); URL.revokeObjectURL(url);
+                        if (!results.length) return fallback();
+                        results.sort((a, b) => PackerEngine.compare(a.fit, b.fit));
+                        resolve(results[0]);
+                    };
+                    for (let k = 0; k < nW; k++) {
+                        const w = new Worker(url);
+                        workers.push(w);
+                        w.onmessage = (ev) => {
+                            const m = ev.data;
+                            if (m.type === 'progress') {
+                                progress[k] = m.p;
+                                const alive = progress.filter(Boolean);
+                                onProgress && onProgress({ pct: Math.max(...alive.map(a => a.pct)), placed: Math.max(...alive.map(a => a.placed)), total: m.p.total });
+                            } else if (m.type === 'done') { results.push(m.res); if (++finished === nW) finish(); }
+                            else if (m.type === 'error') { console.error(m.message); if (++finished === nW) finish(); }
+                        };
+                        w.onerror = (err) => { console.error(err); if (++finished === nW) finish(); };
+                        w.postMessage({ payload, opts: Object.assign({}, opts, { seed: (opts.seed || 1) + k * 7919 }) });
+                    }
+                } catch (e) {
+                    console.warn('Web Worker недоступен, считаем в основном потоке:', e);
+                    workers.forEach(w => { try { w.terminate(); } catch (_) {} });
+                    fallback();
+                }
+            });
+        }
+
+        elements.btnPack.addEventListener('click', async () => {
+            if (palletTypes.length === 0) { customAlert("Добавьте хотя бы один груз!"); return; }
+
+            const timeMs = parseInt(document.getElementById('selQuality').value, 10) || 6000;
+            const objective = document.getElementById('selObjective').value;
+            if (bestGlobalResult && bestGlobalResult.objective !== objective) bestGlobalResult = null;
+
+            const payload = {
+                container: CONTAINER,
+                items: palletTypes.map(p => ({ l: p.l, w: p.w, h: p.h, weight: p.weight, qty: p.qty, stackable: p.stackable, rotatable: p.rotatable, isPriority: p.isPriority, forceRotated: p.forceRotated }))
+            };
+            const opts = { timeMs, objective, seed: (Date.now() % 100000) };
+            if (bestGlobalResult) { opts.warmOrder = bestGlobalResult.res.order; opts.warmKeys = bestGlobalResult.res.keys; }
+
+            const origText = elements.btnPack.innerHTML;
+            elements.btnPack.style.pointerEvents = 'none';
+            elements.btnPack.innerHTML = '⏳ ПОИСК УКЛАДКИ… 0%';
+
+            try {
+                const res = await solveParallel(payload, opts, (p) => {
+                    elements.btnPack.innerHTML = `⏳ ПОИСК… ${Math.round(p.pct * 100)}% · ${p.placed}/${p.total} шт`;
+                });
+
+                // независимая проверка результата (ловит любые ошибки движка до того, как схема уйдёт в PDF)
+                const check = PackerEngine.validate(res, payload.items, CONTAINER);
+                if (!check.ok) { console.error('Проверка укладки не пройдена:', check.errors); customAlert('Внимание: проверка укладки не пройдена, см. консоль.'); }
+
+                let improved = false;
+                if (!bestGlobalResult || PackerEngine.compare(res.fit, bestGlobalResult.res.fit) < 0) {
+                    bestGlobalResult = { res, objective };
+                    improved = true;
+                }
+                const best = bestGlobalResult.res;
+
+                clearItemsGroup();
+                placedMeshes = []; hoveredMesh = null; dragMesh = null; isDragging = false;
+
+                best.boxes.forEach(b => {
+                    const mesh = buildPalletMesh({ ...palletTypes[b.t] }, b.l, b.w, b.h, b.x, b.y, b.z, true);
+                    itemsGroup.add(mesh); placedMeshes.push(mesh);
+                });
+
+                let unplacedOffsetX = 0, unplacedOffsetZ = CONTAINER.width + 1200, unplacedMaxZ = 0;
+                best.unplaced.forEach(u => {
+                    const uItem = { ...palletTypes[u.t] };
+                    const effL = uItem.l, effW = uItem.w;
+                    if (unplacedOffsetX + effL > CONTAINER.length) { unplacedOffsetX = 0; unplacedOffsetZ += unplacedMaxZ + 500; unplacedMaxZ = 0; }
+                    const mesh = buildPalletMesh(uItem, effL, effW, uItem.h, unplacedOffsetX, 0, unplacedOffsetZ, false);
+                    itemsGroup.add(mesh); placedMeshes.push(mesh);
+                    unplacedOffsetX += effL + 400; unplacedMaxZ = Math.max(unplacedMaxZ, effW);
+                });
+
+                syncSceneState(); historyStack = []; historyStep = -1; saveHistoryState();
+
+                const st = best.stats;
+                const summary = `${st.placed}/${st.total} шт, заполнение ${(st.utilization * 100).toFixed(1)}%`;
+                if (st.unplaced === 0) customAlert((improved ? 'Найдена ИДЕАЛЬНАЯ укладка: ' : 'Лучшая укладка уже найдена: ') + summary + `, свободно ${Math.round(st.freeLength)} мм.`);
+                else customAlert((improved ? 'Найдена лучшая укладка: ' : 'Укладка не улучшена (лучшая из найденных): ') + summary + `, не влезло ${st.unplaced}.`);
+            } catch (err) {
+                console.error(err);
+                customAlert('Ошибка при расчёте: ' + (err && err.message ? err.message : err));
+            } finally {
+                elements.btnPack.innerHTML = origText;      // кнопка всегда возвращается в рабочее состояние
+                elements.btnPack.style.pointerEvents = 'auto';
+            }
+        });
+
+        // Экспорт PDF 
+        elements.btnExport.addEventListener('click', () => {
+            syncSceneState();
+            if (lastPackResult.placed.length === 0) { customAlert("Контейнер пуст!"); return; }
+            if (lastPackResult.unplaced.length > 0) { customAlert("Нельзя экспортировать: грузы не влезли."); return; }
+            if (lastPackResult.weight > CONTAINER.maxWeight) { customAlert("Нельзя экспортировать: перегруз!"); return; }
+            if (!window.pdfMake) { customAlert("PDF движок загружается..."); return; }
+
+            const btn = elements.btnExport;
+            const origText = btn.innerHTML;
+            btn.innerHTML = '⏳ ГЕНЕРАЦИЯ...'; btn.style.pointerEvents = 'none';
+
+            setTimeout(() => {
+                try {
+                    const tableBody = [[{ text: '№', bold: true, alignment: 'center' }, { text: 'Наименование', bold: true }, { text: 'ДxШxВ (мм)', bold: true, alignment: 'center' }, { text: 'Кол-во', bold: true, alignment: 'center' }, { text: 'Вес 1 шт.', bold: true, alignment: 'center' }, { text: 'Общий вес', bold: true, alignment: 'center' }]];
+                    palletTypes.forEach((item) => { tableBody.push([{ text: item.displayNum.toString(), alignment: 'center' }, { text: item.name }, { text: `${item.l}x${item.w}x${item.h}`, alignment: 'center' }, { text: item.qty.toString(), alignment: 'center' }, { text: `${item.weight} кг`, alignment: 'center' }, { text: `${item.weight * item.qty} кг`, alignment: 'center' }]); });
+
+                    const svgW = 760, scale = svgW / CONTAINER.length, svgTopH = svgW * (CONTAINER.width / CONTAINER.length);
+                    let svgTopStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${svgW}" height="${svgTopH}" viewBox="0 0 ${svgW} ${svgTopH}"><rect x="0" y="0" width="${svgW}" height="${svgTopH}" fill="none" stroke="black" stroke-width="2"/>`;
+                    
+                    const sortedTop = [...lastPackResult.placed].sort((a, b) => a.y - b.y);
+                    sortedTop.forEach(p => {
+                        const x = p.x * scale, y = p.z * scale, w = p.l * scale, h = p.w * scale;
+                        svgTopStr += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="white" stroke="black" stroke-width="1.5"/>
+                            <text x="${x + w/2}" y="${y + h/2}" font-family="Roboto" font-size="11" font-weight="bold" fill="black" text-anchor="middle" dominant-baseline="central">${p.item.displayNum}</text>`;
+                    });
+                    svgTopStr += `</svg>`;
+
+                    let minIsoX = Infinity, maxIsoX = -Infinity, minIsoY = Infinity, maxIsoY = -Infinity;
+                    function getIso(x, y, z) {
+                        const cos30 = 0.866025, sin30 = 0.5, px = (x - z) * cos30, py = -y + (x + z) * sin30;
+                        if (px < minIsoX) minIsoX = px; if (px > maxIsoX) maxIsoX = px;
+                        if (py < minIsoY) minIsoY = py; if (py > maxIsoY) maxIsoY = py;
+                        return `${px.toFixed(1)},${py.toFixed(1)}`;
+                    }
+
+                    const c0 = getIso(0,0,0), cL = getIso(CONTAINER.length, 0, 0), cW = getIso(0, 0, CONTAINER.width), cLW = getIso(CONTAINER.length, 0, CONTAINER.width);
+                    const cH = getIso(0, CONTAINER.height, 0), cHL = getIso(CONTAINER.length, CONTAINER.height, 0), cHW = getIso(0, CONTAINER.height, CONTAINER.width), cHLW = getIso(CONTAINER.length, CONTAINER.height, CONTAINER.width);
+
+                    let svgIsoStr = `
+                        <polygon points="${c0} ${cL} ${cLW} ${cW}" fill="none" stroke="#000000" stroke-width="6" stroke-dasharray="40,40"/>
+                        <line x1="${c0.split(',')[0]}" y1="${c0.split(',')[1]}" x2="${cH.split(',')[0]}" y2="${cH.split(',')[1]}" stroke="#000000" stroke-width="6" stroke-dasharray="40,40"/>
+                        <line x1="${cH.split(',')[0]}" y1="${cH.split(',')[1]}" x2="${cHL.split(',')[0]}" y2="${cHL.split(',')[1]}" stroke="#000000" stroke-width="6" stroke-dasharray="40,40"/>
+                        <line x1="${cH.split(',')[0]}" y1="${cH.split(',')[1]}" x2="${cHW.split(',')[0]}" y2="${cHW.split(',')[1]}" stroke="#000000" stroke-width="6" stroke-dasharray="40,40"/>
+                    `;
+
+                    const sortedIso = [...lastPackResult.placed].sort((a, b) => {
+                        const aBehindB = (a.x + a.l <= b.x) || (a.y + a.h <= b.y) || (a.z + a.w <= b.z);
+                        const bBehindA = (b.x + b.l <= a.x) || (b.y + b.h <= a.y) || (b.z + b.w <= a.z);
+                        if (aBehindB && !bBehindA) return -1;
+                        if (bBehindA && !aBehindB) return 1;
+                        return (a.x + a.l/2 + a.y + a.h/2 + a.z + a.w/2) - (b.x + b.l/2 + b.y + b.h/2 + b.z + b.w/2);
+                    });
+                    
+                    sortedIso.forEach(b => {
+                        const p4 = getIso(b.x, b.y+b.h, b.z), p5 = getIso(b.x+b.l, b.y+b.h, b.z), p6 = getIso(b.x+b.l, b.y+b.h, b.z+b.w), p7 = getIso(b.x, b.y+b.h, b.z+b.w);
+                        const p1 = getIso(b.x+b.l, b.y, b.z), p2 = getIso(b.x+b.l, b.y, b.z+b.w), p3 = getIso(b.x, b.y, b.z+b.w);
+                        svgIsoStr += `<polygon points="${p4} ${p5} ${p6} ${p7}" fill="white" stroke="black" stroke-width="4" stroke-linejoin="round"/>`;
+                        svgIsoStr += `<polygon points="${p1} ${p5} ${p6} ${p2}" fill="white" stroke="black" stroke-width="4" stroke-linejoin="round"/>`;
+                        svgIsoStr += `<polygon points="${p3} ${p7} ${p6} ${p2}" fill="white" stroke="black" stroke-width="4" stroke-linejoin="round"/>`;
+
+                        const cx = b.x + b.l/2, cy = b.y + b.h, cz = b.z + b.w/2;
+                        const tX = (cx - cz) * 0.866025, tY = -cy + (cx + cz) * 0.5;
+                        svgIsoStr += `<text x="${tX}" y="${tY}" font-family="Roboto" font-size="350" font-weight="bold" fill="black" text-anchor="middle" dominant-baseline="central">${b.item.displayNum}</text>`;
+                    });
+
+                    svgIsoStr += `
+                        <polygon points="${cH} ${cHL} ${cHLW} ${cHW}" fill="none" stroke="#000000" stroke-width="6" stroke-dasharray="40,40"/>
+                        <line x1="${cL.split(',')[0]}" y1="${cL.split(',')[1]}" x2="${cHL.split(',')[0]}" y2="${cHL.split(',')[1]}" stroke="#000000" stroke-width="6" stroke-dasharray="40,40"/>
+                        <line x1="${cW.split(',')[0]}" y1="${cW.split(',')[1]}" x2="${cHW.split(',')[0]}" y2="${cHW.split(',')[1]}" stroke="#000000" stroke-width="6" stroke-dasharray="40,40"/>
+                        <line x1="${cLW.split(',')[0]}" y1="${cLW.split(',')[1]}" x2="${cHLW.split(',')[0]}" y2="${cHLW.split(',')[1]}" stroke="#000000" stroke-width="6" stroke-dasharray="40,40"/>
+                    `;
+
+                    const pad = 450, vbW = (maxIsoX - minIsoX) + pad*2, vbH = (maxIsoY - minIsoY) + pad*2;
+                    const finalSvgIso = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minIsoX - pad} ${minIsoY - pad} ${vbW} ${vbH}">${svgIsoStr}</svg>`;
+
+                    let usedVol = 0;
+                    lastPackResult.placed.forEach(p => { usedVol += (p.l * p.w * p.h) / 1e9; });
+                    const maxVol = (CONTAINER.length * CONTAINER.width * CONTAINER.height) / 1e9;
+
+                    const docDefinition = {
+                        pageOrientation: 'landscape', pageSize: 'A4',
+                        content: [
+                            { text: 'Схема загрузки контейнера', fontSize: 16, bold: true, margin: [0, 0, 0, 8] },
+                            { text: `Габариты контейнера: ${CONTAINER.length} x ${CONTAINER.width} x ${CONTAINER.height} мм`, margin: [0, 0, 0, 4], fontSize: 11 },
+                            { text: `Загружено мест: ${lastPackResult.placed.length} шт. | Общий вес: ${lastPackResult.weight} кг`, margin: [0, 0, 0, 4], fontSize: 11 },
+                            { text: `Объем: Занято ${usedVol.toFixed(1)} м³ / Осталось ${Math.max(0, maxVol - usedVol).toFixed(1)} м³ (из ${maxVol.toFixed(1)} м³)`, margin: [0, 0, 0, 15], fontSize: 11 },
+                            { text: 'Спецификация грузов', fontSize: 12, bold: true, margin: [0, 0, 0, 8] },
+                            { table: { headerRows: 1, widths: ['auto', '*', 'auto', 'auto', 'auto', 'auto'], body: tableBody }, layout: { hLineWidth: () => 1, vLineWidth: () => 1, hLineColor: () => '#000', vLineColor: () => '#000', paddingLeft: () => 8, paddingRight: () => 8, paddingTop: () => 6, paddingBottom: () => 6 }, margin: [0, 0, 0, 20] },
+                            { text: 'Вид сверху', fontSize: 12, bold: true, margin: [0, 0, 0, 10], pageBreak: 'before' },
+                            { svg: svgTopStr, width: 760, margin: [0, 0, 0, 25] },
+                            { text: 'Обзорный вид (Изометрия)', fontSize: 12, bold: true, margin: [0, 0, 0, 10], pageBreak: 'before' },
+                            { svg: finalSvgIso, width: 550, alignment: 'center' }
+                        ],
+                        defaultStyle: { font: 'Roboto' }
+                    };
+                    window.pdfMake.createPdf(docDefinition).download('Схема_Загрузки.pdf', () => { btn.innerHTML = origText; btn.style.pointerEvents = 'auto'; });
+                } catch (e) {
+                    console.error(e); customAlert("Ошибка генерации PDF.");
+                    btn.innerHTML = origText; btn.style.pointerEvents = 'auto';
+                }
+            }, 100);
+        });
+    </script>
+</body>
+</html>
