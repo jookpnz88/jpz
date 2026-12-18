@@ -179,7 +179,8 @@
         frames.forEach(frame => {
           const isActive = frame.id === 'frame-' + tabId;
           if (isActive && !frame.getAttribute('src')) {
-            frame.setAttribute('src', frame.dataset.src);
+            const sep = frame.dataset.src.includes('?') ? '&' : '?';
+            frame.setAttribute('src', frame.dataset.src + sep + 'v=' + Date.now());
           }
           frame.classList.toggle('active', isActive);
           if (isActive) {
