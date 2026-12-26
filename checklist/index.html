@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мой Чек-лист</title>
+<style>
+:root{--bg:#f8fafc;--bd:#e2e8f0;--tx:#1e293b;--mu:#94a3b8;--pr:#2563eb;--prh:#1d4ed8;--dk:#1e293b}
+*{box-sizing:border-box;margin:0}
+body{display:flex;height:100dvh;overflow:hidden;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+ul{list-style:none;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;border-radius:8px}
+:focus-visible{outline:2px solid var(--pr);outline-offset:1px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hide{display:none!important}
+.row{display:flex;align-items:center;gap:8px}.end{align-items:flex-end}.sp{justify-content:space-between}
+.col{display:flex;flex-direction:column;min-height:0}.grow{flex:1;min-width:0}
+.btn{padding:8px 14px;background:#e2e8f0;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{background:#cbd5e1}.sm{padding:4px 12px;font-size:14px}
+.pri{background:var(--pr);color:#fff}.pri:hover{background:var(--prh)}
+.ok{background:#16a34a;color:#fff}.ok:hover{background:#15803d}
+.ib{padding:8px;color:#64748b;display:inline-flex}.ib:hover{background:#eff6ff;color:var(--pr)}
+.ib.dng:hover{background:#fef2f2;color:#ef4444}
+small{font-size:12px;color:var(--mu)}
+input,select{font:inherit;width:100%;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--tx)}
+.ce{border:1px solid var(--bd);border-radius:8px;padding:10px 14px;min-height:46px;max-height:150px;overflow:auto;background:#fff;white-space:pre-wrap;word-break:break-word}
+.ce:empty::before{content:attr(data-ph);color:var(--mu)}
+/* sidebar */
+aside{width:288px;background:var(--dk);color:#fff;display:flex;flex-direction:column;z-index:20;transition:transform .2s;flex:none}
+aside>header{padding:20px;font-size:20px;font-weight:700;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center}
+aside .p{padding:16px}aside .btn{background:#334155;color:#fff;width:100%}aside .btn:hover{background:#475569}
+aside .pri{background:var(--pr);width:auto}aside .ib{color:#fff}
+#sl{flex:1;overflow:auto;padding:0 16px;display:grid;gap:8px;align-content:start}
+.li{width:100%;text-align:left;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#cbd5e1}
+.li:hover{background:#334155}.li.on{background:var(--pr);color:#fff}
+.li span{min-width:0}.li b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li small{display:block;margin-top:4px;color:inherit;opacity:.7}.ph{font-style:italic;opacity:.7}
+aside footer{display:flex;gap:8px;padding:16px;border-top:1px solid #334155}
+#ov,#menu,#mx{display:none}
+/* main */
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{background:#fff;border-bottom:1px solid var(--bd);padding:16px 20px;display:flex;align-items:center;gap:12px}
+#title{border:0;background:#f1f5f9;font-size:18px;font-weight:600}
+.comp{padding:20px 20px 0;display:grid;gap:8px}
+#cont{overflow:auto;padding:20px}#tl2{max-width:48rem;margin:0 auto}
+.task{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;margin-bottom:10px;background:#fff;border:1px solid var(--bd);border-radius:12px}
+.task:hover{border-color:#93c5fd}.task.done{background:#f1f5f9;border-color:transparent}
+.task.done .txt{text-decoration:line-through;color:var(--mu)}
+.chk{width:28px;height:28px;border:2px solid #cbd5e1;border-radius:50%;display:grid;place-items:center;background:#fff;flex:none;margin-top:2px}
+.done .chk{background:var(--pr);border-color:var(--pr);color:#fff}.chk .i{width:16px;height:16px}
+.txt{flex:1;padding-top:3px;cursor:pointer;word-break:break-word}
+.acts{display:flex}
+@media(hover:hover) and (pointer:fine){.acts{opacity:0}.task:hover .acts,.task:focus-within .acts{opacity:1}}
+.stats{display:flex;justify-content:space-between;padding:12px 24px;background:#fff;border-top:1px solid var(--bd);color:#64748b;font-size:14px}
+#empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mu);text-align:center;gap:8px}
+/* dialogs */
+dialog{border:0;border-radius:12px;padding:0;width:min(92vw,30rem);color:var(--tx);box-shadow:0 20px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(15,23,42,.5)}
+dialog>div{padding:20px;display:flex;flex-direction:column;gap:12px}
+dialog h3{font-size:18px}dialog label{display:grid;gap:4px;font-size:14px;font-weight:500}
+dialog .ft{flex-direction:row;justify-content:flex-end;background:var(--bg)}
+dialog li{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--bd);border-radius:8px;background:#fff}
+dialog ul{display:grid;gap:8px;max-height:40vh;overflow:auto}
+#toast{margin:0;inset:auto auto 16px 50%;transform:translateX(-50%);background:var(--dk);color:#fff;padding:8px 8px 8px 16px;border:0;border-radius:10px;align-items:center;gap:12px}
+#toast:popover-open{display:flex}
+#toast button{color:#93c5fd;padding:4px 10px}#toast button:hover{background:#334155}
+@media(max-width:767px){
+ aside{position:fixed;inset:0 auto 0 0;transform:translateX(-100%)}aside.open{transform:none}
+ aside.open+#ov{display:block;position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:10}
+ #menu,#mx{display:inline-flex}}
+@media(max-width:639px){.dsk{display:none}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="check" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12"/></symbol>
+<symbol id="edit" viewBox="0 0 24 24"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></symbol>
+<symbol id="save" viewBox="0 0 24 24"><path d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></symbol>
+</defs></svg>
+
+<aside id="side">
+ <header><h2>Чек-лист</h2><span class="row">
+  <button class="ib pri" data-do="newList" aria-label="Создать чек-лист" title="Создать чек-лист"><svg class="i"><use href="#plus"/></svg></button>
+  <button class="ib" id="mx" data-do="menu" aria-label="Закрыть меню"><svg class="i"><use href="#x"/></svg></button></span></header>
+ <div class="p"><button class="btn" data-do="tpls"><svg class="i"><use href="#grid"/></svg>Шаблоны</button></div>
+ <ul id="sl"></ul>
+ <footer>
+  <button class="btn sm" data-do="exp" title="Скачать резервную копию всех данных"><svg class="i"><use href="#down"/></svg>Экспорт</button>
+  <button class="btn sm" data-do="impBtn" title="Загрузить данные из файла"><svg class="i"><use href="#up"/></svg>Импорт</button>
+  <input type="file" id="imp" accept=".json" class="hide">
+ </footer>
+</aside>
+<div id="ov" data-do="menu"></div>
+
+<main>
+ <header class="top">
+  <button id="menu" class="ib" data-do="menu" aria-label="Меню"><svg class="i"><use href="#menu"/></svg></button>
+  <div id="hbox" class="row grow">
+   <input id="title" placeholder="Название чек-листа..." autocomplete="off" aria-label="Название чек-листа" maxlength="200">
+   <button class="ib" data-do="saveTpl" title="Сохранить как шаблон" aria-label="Сохранить как шаблон"><svg class="i"><use href="#save"/></svg></button>
+   <button class="ib dng" data-do="delList" title="Удалить чек-лист" aria-label="Удалить чек-лист"><svg class="i"><use href="#trash"/></svg></button>
+  </div>
+ </header>
+ <section id="view" class="col grow">
+  <div class="comp">
+   <div class="row sp">
+    <span class="row"><button class="btn sm" data-do="fmt" data-cmd="bold" aria-label="Жирный"><b>B</b></button><button class="btn sm" data-do="fmt" data-cmd="italic" aria-label="Курсив"><i>I</i></button></span>
+    <button class="btn sm" data-do="reset"><svg class="i"><use href="#reset"/></svg><span class="dsk">Снять все флажки</span></button>
+   </div>
+   <div class="row end">
+    <div id="ti" class="ce grow" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Новый пункт" data-ph="Добавить пункт (Shift+Enter — новая строка)..." data-submit="addTask"></div>
+    <button class="btn pri" style="height:46px" data-do="addTask" aria-label="Добавить"><svg class="i"><use href="#plus"/></svg><span class="dsk">Добавить</span></button>
+   </div>
+  </div>
+  <div id="cont" class="grow"><ul id="tl2"></ul></div>
+  <footer class="stats"><span id="tot"></span><span id="dn"></span></footer>
+ </section>
+ <div id="empty" class="hide"><svg class="i" style="width:56px;height:56px"><use href="#check"/></svg><p>Выберите чек-лист слева<br>или создайте новый.</p></div>
+</main>
+
+<dialog id="dNew"><div><h3>Новый чек-лист</h3>
+ <label>Название<input id="nt" placeholder="Например: Собраться в поездку" data-submit="create" maxlength="200"></label>
+ <label>Шаблон<select id="ntpl"></select></label></div>
+ <div class="ft"><button class="btn" data-do="close">Отмена</button><button class="btn pri" data-do="create">Создать</button></div></dialog>
+
+<dialog id="dSave"><div><h3>Сохранить как шаблон</h3><small>Пункты текущего списка станут шаблоном для новых чек-листов.</small>
+ <label>Название шаблона<input id="st" data-submit="saveTplOk" maxlength="200"></label></div>
+ <div class="ft"><button class="btn" data-do="close">Отмена</button><button class="btn ok" data-do="saveTplOk">Сохранить</button></div></dialog>
+
+<dialog id="dTpl"><div><h3>Мои шаблоны</h3><ul id="tpl"></ul>
+ <p id="tNone" class="hide"><small>Шаблонов пока нет. Заполните чек-лист и нажмите значок дискеты вверху, чтобы сохранить его как шаблон.</small></p></div>
+ <div class="ft"><button class="btn" data-do="close">Закрыть</button></div></dialog>
+
+<dialog id="dTE"><div><h3>Редактирование шаблона</h3>
+ <label>Название<input id="tet" data-submit="teOk" maxlength="200"></label>
+ <span class="row"><button class="btn sm" data-do="fmt" data-cmd="bold"><b>B</b></button><button class="btn sm" data-do="fmt" data-cmd="italic"><i>I</i></button></span>
+ <div class="row end"><div id="ten" class="ce grow" contenteditable="true" role="textbox" aria-label="Новая задача" data-ph="Добавить задачу..." data-submit="teAdd"></div><button class="btn pri" style="height:46px" data-do="teAdd">Добавить</button></div>
+ <ul id="tel"></ul></div>
+ <div class="ft"><button class="btn" data-do="close">Отмена</button><button class="btn ok" data-do="teOk">Сохранить</button></div></dialog>
+
+<dialog id="dItem"><div><h3>Редактировать пункт</h3>
+ <span class="row"><button class="btn sm" data-do="fmt" data-cmd="bold"><b>B</b></button><button class="btn sm" data-do="fmt" data-cmd="italic"><i>I</i></button></span>
+ <div id="ie" class="ce" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Текст пункта" style="min-height:100px;max-height:250px" data-submit="itemOk"></div></div>
+ <div class="ft"><button class="btn" data-do="close">Отмена</button><button class="btn pri" data-do="itemOk">Сохранить</button></div></dialog>
+
+<div id="toast" popover="manual" role="status"></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const K1='myProductChecklists_v3',K2='myTemplates_v1';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clip=s=>String(s??'').slice(0,200);
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const ic=n=>`<svg class="i"><use href="#${n}"/></svg>`;
+const isEmpty=el=>!el.textContent.trim();
+
+/* Белый список тегов: b, i, br. DOMParser создаёт инертный документ — onerror и скрипты не выполняются. */
+const MAP={B:'b',STRONG:'b',I:'i',EM:'i',BR:'br'},BLK=/^(P|DIV|LI|H[1-6]|TR)$/;
+function sanitize(html){
+  const doc=new DOMParser().parseFromString(String(html),'text/html'),root=document.createElement('div');
+  (function walk(src,dst){
+    for(const n of src.childNodes){
+      if(n.nodeType===3)dst.append(n.textContent.replace(/[\u00A0\u200B-\u200D\uFEFF]/g,' '));
+      else if(n.nodeType===1){
+        const t=n.tagName;if(t==='SCRIPT'||t==='STYLE')continue;
+        const m=MAP[t];
+        if(m==='br')dst.append(document.createElement('br'));
+        else if(m){const e=document.createElement(m);walk(n,e);dst.append(e)}
+        else{walk(n,dst);if(BLK.test(t))dst.append(document.createElement('br'))}
+      }
+    }
+  })(doc.body,root);
+  return root.innerHTML.split(/<br\s*\/?>/i).map(s=>s.trim()).filter(Boolean).join('<br>');
+}
+
+/* Данные */
+const load=k=>{try{const v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:[]}catch{return[]}};
+const norm=a=>(Array.isArray(a)?a:[]).filter(t=>t&&typeof t.text==='string')
+  .map(t=>({id:String(t.id||uid()),text:sanitize(t.text),completed:!!t.completed})).filter(t=>t.text);
+let lists,tmpls,activeId=null,et=null,ed=null;
+function init(){
+  let L=load(K1);if(!L.length)L=load('myProductChecklists_v2');
+  lists=L.filter(l=>l&&typeof l==='object').map(l=>({id:String(l.id??uid()),title:clip(l.title),tasks:norm(l.tasks)}));
+  tmpls=load(K2).filter(t=>t&&typeof t==='object').map(t=>({id:String(t.id??uid()),title:clip(t.title),tasks:norm(t.tasks)}));
+  if(!lists.some(l=>l.id===activeId))activeId=lists[0]?.id??null;
+}
+let st;
+const flush=()=>{clearTimeout(st);try{localStorage.setItem(K1,JSON.stringify(lists));localStorage.setItem(K2,JSON.stringify(tmpls))}catch{toast('Не удалось сохранить данные: хранилище переполнено или недоступно')}};
+const save=()=>{clearTimeout(st);st=setTimeout(flush,300)};
+addEventListener('pagehide',flush);
+addEventListener('storage',e=>{if(e.key===K1||e.key===K2){init();refresh()}});
+
+/* Отрисовка */
+const cur=()=>lists.find(l=>l.id===activeId);
+const done=l=>l.tasks.filter(t=>t.completed).length;
+function renderSide(){
+  $('#sl').innerHTML=lists.map(l=>{const d=done(l),all=l.tasks.length&&d===l.tasks.length;
+    return `<li><button class="li${l.id===activeId?' on':''}" data-do="pick" data-id="${esc(l.id)}"><span><b class="${l.title?'':'ph'}">${esc(l.title)||'Новый чек-лист'}</b><small>${d} из ${l.tasks.length} выполнено</small></span>${all?ic('check'):''}</button></li>`}).join('');
+}
+const taskLi=t=>`<li class="task${t.completed?' done':''}" data-id="${esc(t.id)}"><button class="chk" data-do="toggle" role="checkbox" aria-checked="${t.completed}" aria-label="Выполнено">${t.completed?ic('check'):''}</button><div class="txt" data-do="toggle">${t.text}</div><div class="acts"><button class="ib" data-do="edit" aria-label="Редактировать">${ic('edit')}</button><button class="ib dng" data-do="del" aria-label="Удалить">${ic('trash')}</button></div></li>`;
+function stats(l){$('#tot').textContent='Всего пунктов: '+l.tasks.length;$('#dn').textContent='Выполнено: '+done(l)}
+function renderMain(){
+  const l=cur();
+  $('#view').classList.toggle('hide',!l);$('#hbox').classList.toggle('hide',!l);$('#empty').classList.toggle('hide',!!l);
+  if(!l)return;
+  $('#title').value=l.title;$('#tl2').innerHTML=l.tasks.map(taskLi).join('');stats(l);
+}
+function renderTpls(){
+  $('#tpl').innerHTML=tmpls.map(t=>`<li data-id="${esc(t.id)}"><span class="grow">${esc(t.title)} <small>(${t.tasks.length} пунктов)</small></span><button class="ib" data-do="tEdit" aria-label="Редактировать">${ic('edit')}</button><button class="ib dng" data-do="tDel" aria-label="Удалить">${ic('trash')}</button></li>`).join('');
+  $('#tNone').classList.toggle('hide',!!tmpls.length);
+}
+const renderTE=()=>{$('#tel').innerHTML=et.tasks.map(t=>`<li data-id="${esc(t.id)}"><div class="txt grow" style="cursor:default">${t.text}</div><button class="ib" data-do="teEdit" aria-label="Редактировать">${ic('edit')}</button><button class="ib dng" data-do="teDel" aria-label="Удалить">${ic('trash')}</button></li>`).join('')||'<li><small>Нет задач</small></li>'};
+const refresh=()=>{renderSide();renderMain();if($('#dTpl').open)renderTpls()};
+
+/* Уведомление с отменой */
+let tt;
+function toast(msg,undo){
+  const t=$('#toast');t.innerHTML=`<span>${esc(msg)}</span>${undo?'<button data-do="undo">Отменить</button>':''}`;t._u=undo;
+  try{t.showPopover()}catch{}
+  clearTimeout(tt);tt=setTimeout(()=>{try{t.hidePopover()}catch{}},6000);
+}
+function undoable(msg,fn){
+  const s=JSON.stringify([lists,tmpls,activeId]);
+  fn();save();refresh();
+  toast(msg,()=>{[lists,tmpls,activeId]=JSON.parse(s);save();refresh()});
+}
+
+/* Диалоги */
+const closeMenu=()=>$('#side').classList.remove('open');
+const show=id=>$(id).showModal();
+function openItem(kind,id){
+  ed={kind,id};const src=kind==='task'?cur().tasks:et.tasks;
+  $('#ie').innerHTML=src.find(t=>t.id===id).text;show('#dItem');$('#ie').focus();
+}
+function readCE(el){if(isEmpty(el))return'';return sanitize(el.innerHTML)}
+function dl(name,data){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+/* Действия (data-do) */
+const A={
+  menu:()=>{$('#side').classList.toggle('open')},
+  close:b=>b.closest('dialog').close(),
+  undo:()=>{const t=$('#toast');t._u?.();try{t.hidePopover()}catch{}},
+  fmt:b=>document.execCommand(b.dataset.cmd),
+  pick:(b,id)=>{activeId=id;refresh();closeMenu()},
+  newList:()=>{
+    $('#nt').value='';
+    $('#ntpl').innerHTML='<option value="">— Пустой список —</option>'+tmpls.map(t=>`<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('');
+    show('#dNew');$('#nt').focus();
+  },
+  create:()=>{
+    const title=clip($('#nt').value.trim()),tp=tmpls.find(t=>t.id===$('#ntpl').value);
+    const l={id:uid(),title,tasks:tp?tp.tasks.map(t=>({id:uid(),text:t.text,completed:false})):[]};
+    lists.unshift(l);activeId=l.id;save();refresh();$('#dNew').close();closeMenu();
+    if(!title)$('#title').focus();
+  },
+  delList:()=>undoable('Чек-лист удалён',()=>{lists=lists.filter(l=>l.id!==activeId);activeId=lists[0]?.id??null}),
+  reset:()=>{const l=cur();if(l?.tasks.some(t=>t.completed))undoable('Флажки сняты',()=>l.tasks.forEach(t=>t.completed=false))},
+  addTask:()=>{
+    const l=cur(),inp=$('#ti'),text=l&&readCE(inp);if(!text)return;
+    l.tasks.push({id:uid(),text,completed:false});inp.replaceChildren();save();
+    $('#tl2').insertAdjacentHTML('beforeend',taskLi(l.tasks.at(-1)));stats(l);renderSide();
+    const c=$('#cont');c.scrollTop=c.scrollHeight;
+  },
+  toggle:(b,id)=>{
+    const l=cur(),t=l.tasks.find(x=>x.id===id);t.completed=!t.completed;
+    b.closest('li').outerHTML=taskLi(t);stats(l);renderSide();save();
+    $(`#tl2 [data-id="${CSS.escape(id)}"] .chk`)?.focus();
+  },
+  edit:(b,id)=>openItem('task',id),
+  del:(b,id)=>undoable('Пункт удалён',()=>{const l=cur();l.tasks=l.tasks.filter(t=>t.id!==id)}),
+  itemOk:()=>{
+    const text=readCE($('#ie'));if(!text)return;
+    const src=ed.kind==='task'?cur().tasks:et.tasks;src.find(t=>t.id===ed.id).text=text;
+    if(ed.kind==='task'){save();renderMain()}else renderTE();
+    $('#dItem').close();
+  },
+  saveTpl:()=>{const l=cur();if(!l)return;$('#st').value=l.title?`Шаблон: ${l.title}`:'';show('#dSave');$('#st').focus()},
+  saveTplOk:()=>{
+    const title=clip($('#st').value.trim()),l=cur();if(!title||!l)return $('#st').focus();
+    tmpls.push({id:uid(),title,tasks:l.tasks.map(t=>({id:uid(),text:t.text,completed:false}))});
+    save();$('#dSave').close();toast('Шаблон сохранён');
+  },
+  tpls:()=>{renderTpls();show('#dTpl');closeMenu()},
+  tDel:(b,id)=>undoable('Шаблон удалён',()=>{tmpls=tmpls.filter(t=>t.id!==id)}),
+  tEdit:(b,id)=>{
+    const t=tmpls.find(x=>x.id===id);if(!t)return;
+    et={id,tasks:t.tasks.map(x=>({...x}))};$('#tet').value=t.title;$('#ten').replaceChildren();renderTE();show('#dTE');
+  },
+  teAdd:()=>{const text=readCE($('#ten'));if(!text)return;et.tasks.push({id:uid(),text});$('#ten').replaceChildren();renderTE()},
+  teEdit:(b,id)=>openItem('te',id),
+  teDel:(b,id)=>{et.tasks=et.tasks.filter(t=>t.id!==id);renderTE()},
+  teOk:()=>{
+    const title=clip($('#tet').value.trim());if(!title)return $('#tet').focus();
+    const t=tmpls.find(x=>x.id===et.id);if(t){t.title=title;t.tasks=norm(et.tasks)}
+    save();renderTpls();$('#dTE').close();
+  },
+  exp:()=>{flush();dl('checklists-backup.json',JSON.stringify({version:1,lists,templates:tmpls},null,2))},
+  impBtn:()=>$('#imp').click()
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-do]');if(!b)return;
+  A[b.dataset.do]?.(b,b.closest('[data-id]')?.dataset.id);
+});
+$$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));
+
+/* Импорт: принимает полную копию и старый формат (массив шаблонов). Всё санитизируется. */
+$('#imp').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch{return toast('Не удалось прочитать файл: это не JSON')}
+  const L=Array.isArray(d)?[]:Array.isArray(d?.lists)?d.lists:[],T=Array.isArray(d)?d:Array.isArray(d?.templates)?d.templates:[];
+  let n=0;
+  for(const l of L)if(l&&Array.isArray(l.tasks)){lists.push({id:uid(),title:clip(l.title),tasks:norm(l.tasks)});n++}
+  for(const t of T)if(t&&t.title&&Array.isArray(t.tasks)){tmpls.push({id:uid(),title:clip(t.title),tasks:norm(t.tasks)});n++}
+  if(!n)return toast('В файле нет подходящих данных');
+  if(!activeId)activeId=lists[0]?.id??null;
+  save();refresh();toast(`Импортировано: ${n}`);
+});
+
+/* Ввод */
+$('#title').addEventListener('input',e=>{const l=cur();if(l){l.title=clip(e.target.value);save();renderSide()}});
+document.addEventListener('mousedown',e=>{if(e.target.closest('[data-cmd]'))e.preventDefault()}); // не терять выделение
+document.addEventListener('keydown',e=>{
+  const s=e.target.dataset?.submit;
+  if(s&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();A[s]()}
+});
+document.addEventListener('input',e=>{
+  const el=e.target;if(el.classList?.contains('ce')&&!el.textContent&&el.innerHTML)el.replaceChildren(); // вернуть плейсхолдер
+});
+document.addEventListener('paste',e=>{
+  if(!e.target.classList?.contains('ce'))return;
+  e.preventDefault();
+  const h=e.clipboardData.getData('text/html'),t=e.clipboardData.getData('text/plain');
+  document.execCommand('insertHTML',false,h?sanitize(h):t.split(/\r?\n/).map(s=>esc(s.trim())).filter(Boolean).join('<br>'));
+});
+
+init();refresh();
+</script>
+</body></html>

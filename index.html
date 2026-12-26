@@ -142,6 +142,8 @@
         <button class="tab-btn" role="tab" data-tab="raskr-pp" aria-selected="false">Раскрой пенопласта</button>
         <button class="tab-btn" role="tab" data-tab="upak" aria-selected="false">Укладка деталей</button>
         <button class="tab-btn" role="tab" data-tab="cut-1d" aria-selected="false">1D раскрой</button>
+        <button class="tab-btn" role="tab" data-tab="checklist" aria-selected="false">Чек-лист</button>
+        <button class="tab-btn" role="tab" data-tab="sigur" aria-selected="false">Учёт времени (Sigur)</button>
       </nav>
       <a id="openExt" class="open-ext" href="./fura/index.html" target="_blank" rel="noopener" title="Открыть текущий сервис в отдельной вкладке браузера">Отдельно ↗</a>
     </header>
@@ -151,6 +153,8 @@
       <iframe id="frame-raskr-pp" class="service-frame" data-src="./raskr-pp/index.html" title="Раскрой пенопласта"></iframe>
       <iframe id="frame-upak" class="service-frame" data-src="./upak/index.html" title="Укладка деталей"></iframe>
       <iframe id="frame-cut-1d" class="service-frame" data-src="./cut-1d/index.html" title="1D раскрой"></iframe>
+      <iframe id="frame-checklist" class="service-frame" data-src="./checklist/index.html" title="Чек-лист"></iframe>
+      <iframe id="frame-sigur" class="service-frame" data-src="./sigur/index.html" title="Учёт времени (Sigur)"></iframe>
     </main>
   </div>
 
@@ -160,7 +164,9 @@
         'fura':     { title: 'Укладка фуры',        url: './fura/index.html' },
         'raskr-pp': { title: 'Раскрой пенопласта',  url: './raskr-pp/index.html' },
         'upak':     { title: 'Укладка деталей',     url: './upak/index.html' },
-        'cut-1d':   { title: '1D раскрой',          url: './cut-1d/index.html' }
+        'cut-1d':    { title: '1D раскрой',           url: './cut-1d/index.html' },
+        'checklist': { title: 'Мой Чек-лист',         url: './checklist/index.html' },
+        'sigur':     { title: 'Учёт времени (Sigur)', url: './sigur/index.html' }
       };
 
       const buttons = document.querySelectorAll('.tab-btn');

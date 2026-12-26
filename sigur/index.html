@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Парсер проходной Sigur Access</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen p-4 sm:p-6">
+  <!-- Полноэкранный оверлей при перетаскивании файлов в любую область окна -->
+  <div id="dragOverlay" class="hidden fixed inset-0 z-50 bg-blue-600/15 backdrop-blur-[2px] border-4 border-dashed border-blue-500 m-3 rounded-2xl pointer-events-none flex items-center justify-center">
+    <div class="bg-white px-6 py-4 rounded-xl shadow-lg border border-blue-200 flex items-center gap-3">
+      <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+      </svg>
+      <span class="text-base font-semibold text-slate-800">Отпустите файлы логов SigurAccessLog*.txt для загрузки</span>
+    </div>
+  </div>
+
+  <div class="max-w-6xl mx-auto space-y-4">
+    <!-- Заголовок и панель действий -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Учёт рабочего времени</h1>
+        <p class="text-sm text-slate-500">Перетащите файлы логов Android (<span class="font-mono text-xs">SigurAccessLog*.txt</span>) или iPhone (<span class="font-mono text-xs">Log.txt</span>) в любое место окна</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="fileInput" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+          </svg>
+          Загрузить лог
+        </label>
+        <input type="file" id="fileInput" multiple accept=".txt,text/plain" class="hidden">
+
+        <button id="helpBtn" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition cursor-pointer flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/>
+          </svg>
+          Справка
+        </button>
+        <button id="demoBtn" type="button" class="px-3.5 py-2 text-sm font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition cursor-pointer">
+          Загрузить демо-лог
+        </button>
+        <button id="resetBtn" type="button" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 border border-slate-300 rounded-lg transition cursor-pointer">
+          Сбросить
+        </button>
+      </div>
+    </div>
+
+    <!-- Панель фильтрации периода -->
+    <div id="filterBar" class="hidden bg-white p-4 rounded-xl shadow-sm border border-slate-200/80 flex flex-wrap gap-3 items-center justify-between">
+      <div class="flex flex-wrap items-center gap-3">
+        <label for="periodMode" class="text-sm font-semibold text-slate-700">Период:</label>
+        <select id="periodMode" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="all">Весь период</option>
+          <option value="month">Месяц</option>
+          <option value="half1">1-я половина месяца (1–15 число)</option>
+          <option value="half2">2-я половина месяца (16–31 число)</option>
+          <option value="year">Год</option>
+          <option value="day">День</option>
+          <option value="range">Определённый срок</option>
+        </select>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="filterYear" class="hidden px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></select>
+          <input type="month" id="filterMonth" class="hidden px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <input type="date" id="filterDay" class="hidden px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <div id="filterRange" class="hidden flex items-center gap-2 text-sm text-slate-600">
+            <span>с</span>
+            <input type="date" id="rangeStart" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <span>по</span>
+            <input type="date" id="rangeEnd" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Сводные карточки -->
+    <div id="summary" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80">
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Отработано дней</div>
+        <div id="sumDays" class="text-2xl font-bold text-slate-900 mt-1">0</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80">
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Всего часов (с округлением)</div>
+        <div id="sumHours" class="text-2xl font-bold text-blue-600 mt-1">0ч 00м</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80">
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">В среднем в день</div>
+        <div id="avgHours" class="text-2xl font-bold text-slate-900 mt-1">0ч 00м</div>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200/80">
+        <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Баланс (норма 8ч в будни)</div>
+        <div id="overtimeBalance" class="text-2xl font-bold text-slate-900 mt-1">0ч 00м</div>
+      </div>
+    </div>
+
+    <!-- Таблица результатов -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              <th class="py-3 px-4">Дата</th>
+              <th class="py-3 px-4">День недели</th>
+              <th class="py-3 px-4">Вход</th>
+              <th class="py-3 px-4">Выход</th>
+              <th class="py-3 px-4">Всего на работе</th>
+            </tr>
+          </thead>
+          <tbody id="tbody" class="divide-y divide-slate-200 text-sm">
+            <tr>
+              <td colspan="5" class="py-12 px-4 text-center text-slate-400">
+                Нажмите «Загрузить лог», перетащите файлы SigurAccessLog*.txt в любую область окна или выберите «Загрузить демо-лог»
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно справки -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div id="helpModalContent" class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 bg-slate-50">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
+          </svg>
+          <h2 class="text-lg font-bold text-slate-900">Справка по работе и правилам расчёта</h2>
+        </div>
+        <button id="closeHelpCross" type="button" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 rounded-lg transition cursor-pointer" aria-label="Закрыть">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-sm text-slate-700 leading-relaxed">
+        <section class="space-y-1.5">
+          <h3 class="font-semibold text-slate-900 text-base">1. Какие файлы загружать</h3>
+          <p>Поддерживаются логи мобильного приложения Sigur Access для <strong>Android</strong> (<code class="px-1.5 py-0.5 bg-slate-100 rounded text-xs font-mono">SigurAccessLog0.txt</code>, <code class="px-1.5 py-0.5 bg-slate-100 rounded text-xs font-mono">SigurAccessLog1.txt</code> и т.д.) и для <strong>iPhone / iOS</strong> (<code class="px-1.5 py-0.5 bg-slate-100 rounded text-xs font-mono">Log.txt</code>). Можно загрузить сразу несколько файлов с разных устройств — дубликаты проходов удалятся автоматически.</p>
+          <p class="text-xs text-slate-500">Учитываются проходы по Bluetooth (BLE: вход <span class="font-mono">150C2CEC</span> / <span class="font-mono">E9:A1:A0:DB:1C:55</span>, выход <span class="font-mono">150C181B</span> / <span class="font-mono">C3:26:D8:44:78:FD</span>, а также прочие считыватели), NFC (Android) и Apple Wallet / Access Pass (iOS).</p>
+        </section>
+
+        <section class="space-y-1.5">
+          <h3 class="font-semibold text-slate-900 text-base">2. Правила учёта рабочего времени</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Начало рабочего дня — 08:00:</strong> всё время пребывания на территории до 08:00 не учитывается (ранний приход, например в 07:42, автоматически приравнивается к <span class="font-medium text-slate-900">08:00</span> с пометкой <code class="text-xs bg-emerald-50 text-emerald-800 px-1 rounded">(→08:00)</code>).</li>
+            <li><strong>Переработки после 16:30:</strong> всё время работы после 16:30 полностью учитывается.</li>
+            <li><strong>Обеденный перерыв (13:00–13:30):</strong> в будние дни (пн–пт) пересечение рабочего времени с интервалом 13:00–13:30 автоматически вычитается (30 минут).</li>
+            <li><strong>Выходные дни (суббота, воскресенье):</strong> обед <span class="font-medium text-slate-900">не вычитается</span> (например, смена в субботу с 08:00 до 14:00 засчитывается ровно как <strong>6ч 00м</strong>), а все отработанные часы идут в плюс к балансу переработок.</li>
+          </ul>
+        </section>
+
+        <section class="space-y-1.5">
+          <h3 class="font-semibold text-slate-900 text-base">3. Отлучки в течение дня и фильтрация</h3>
+          <ul class="list-disc pl-5 space-y-1">
+            <li><strong>Короткие отлучки (≤ 15 минут):</strong> если сотрудник вышел за турникет в течение дня не более чем на 15 минут (за вычетом обеденного окна 13:00–13:30 в будни), это время считается рабочим. Если отсутствие длилось дольше 15 минут — оно исключается из отработанного времени.</li>
+            <li><strong>Защита от дребезга считывателей:</strong> повторные или одновременные срабатывания входного и выходного считывателей в пределах 2 минут при проходе через турникет автоматически отфильтровываются.</li>
+          </ul>
+        </section>
+
+        <section class="space-y-1.5">
+          <h3 class="font-semibold text-slate-900 text-base">4. Округление времени до получаса</h3>
+          <p>Итоговое чистое время за день округляется с шагом 30 минут по правилу 15 минут:</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Если остаток минут <strong>больше 15 минут</strong> — округляется вверх до получаса (например, приход 08:00 и уход 16:25 в будни: факт 7ч 55м → остаток 25м &gt; 15м → засчитывается <strong>8ч 00м</strong>; уход в 16:55 → факт 8ч 25м → засчитывается <strong>8ч 30м</strong>).</li>
+            <li>Если остаток минут <strong>15 минут или меньше</strong> — отбрасывается (например, приход 08:00 и уход 16:14: факт 7ч 44м → остаток 14м ≤ 15м → засчитывается <strong>7ч 30м</strong>).</li>
+            <li>Фактическое время до округления всегда отображается под итоговым значением в таблице.</li>
+          </ul>
+        </section>
+
+        <section class="space-y-1.5">
+          <h3 class="font-semibold text-slate-900 text-base">5. Фильтры периодов</h3>
+          <p>Доступна фильтрация по <strong>всему периоду</strong>, <strong>году</strong>, <strong>месяцу</strong>, <strong>1-й половине месяца (1–15 число)</strong>, <strong>2-й половине месяца (16–31 число)</strong>, <strong>конкретному дню</strong> и <strong>произвольному сроку</strong>.</p>
+        </section>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button id="closeHelpBtn" type="button" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition cursor-pointer">
+          Понятно
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Всплывающее уведомление вместо alert() -->
+  <div id="toast" class="fixed bottom-4 right-4 bg-slate-900 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script>
+    // Константы считывателей СКУД Sigur Access (Android MAC и iOS Serial Number / Peripheral UUID)
+    const ENTRY_MAC = 'E9:A1:A0:DB:1C:55'; // Android: MR150C2CEC (Вход)
+    const EXIT_MAC  = 'C3:26:D8:44:78:FD'; // Android: MR150C181B (Выход)
+
+    const ENTRY_SN = '150C2CEC'; // iOS: серийный номер считывателя входа
+    const EXIT_SN  = '150C181B'; // iOS: серийный номер считывателя выхода
+
+    const ENTRY_IOS_UUID = '0D05B9B1-5E2C-AF4C-2C7A-C046637AE4A0'; // iOS: CoreBluetooth UUID входа
+    const EXIT_IOS_UUID  = 'D17EEDF4-0B6B-B5ED-8BC6-1E68F023F55D'; // iOS: CoreBluetooth UUID выхода
+
+    const DAYS_RU = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
+    const DEBOUNCE_MS = 2 * 60 * 1000;      // 2 минуты для фильтрации дребезга турникета
+    const SHORT_GAP_MS = 15 * 60 * 1000;    // 15 минут: короткий выход за турникет засчитывается как рабочее время
+
+    let loadedFilesContent = [];
+    let allParsedDays = [];
+    let filteredDays = [];
+
+    // DOM-элементы
+    const fileInput = document.getElementById('fileInput');
+    const dragOverlay = document.getElementById('dragOverlay');
+    const demoBtn = document.getElementById('demoBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const helpBtn = document.getElementById('helpBtn');
+    const helpModal = document.getElementById('helpModal');
+    const closeHelpCross = document.getElementById('closeHelpCross');
+    const closeHelpBtn = document.getElementById('closeHelpBtn');
+
+    const filterBar = document.getElementById('filterBar');
+    const periodMode = document.getElementById('periodMode');
+    const filterYear = document.getElementById('filterYear');
+    const filterMonth = document.getElementById('filterMonth');
+    const filterDay = document.getElementById('filterDay');
+    const filterRange = document.getElementById('filterRange');
+    const rangeStart = document.getElementById('rangeStart');
+    const rangeEnd = document.getElementById('rangeEnd');
+
+    // Показ уведомлений без alert()
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 3000);
+    }
+
+    // Полноэкранный Drag & Drop в любую область окна
+    let dragCounter = 0;
+
+    window.addEventListener('dragenter', e => {
+      e.preventDefault();
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+        dragCounter++;
+        dragOverlay.classList.remove('hidden');
+      }
+    });
+
+    window.addEventListener('dragover', e => {
+      e.preventDefault();
+    });
+
+    window.addEventListener('dragleave', e => {
+      e.preventDefault();
+      dragCounter--;
+      if (dragCounter <= 0) {
+        dragCounter = 0;
+        dragOverlay.classList.add('hidden');
+      }
+    });
+
+    window.addEventListener('drop', e => {
+      e.preventDefault();
+      dragCounter = 0;
+      dragOverlay.classList.add('hidden');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        handleFiles(e.dataTransfer.files);
+      }
+    });
+
+    fileInput.addEventListener('change', e => {
+      if (e.target.files) handleFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    // Управление модальным окном справки
+    function openHelpModal() {
+      helpModal.classList.remove('hidden');
+    }
+
+    function closeHelpModal() {
+      helpModal.classList.add('hidden');
+    }
+
+    helpBtn.addEventListener('click', openHelpModal);
+    closeHelpCross.addEventListener('click', closeHelpModal);
+    closeHelpBtn.addEventListener('click', closeHelpModal);
+    helpModal.addEventListener('click', e => {
+      if (e.target === helpModal) closeHelpModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !helpModal.classList.contains('hidden')) {
+        closeHelpModal();
+      }
+    });
+
+    // Полный сброс состояния приложения
+    function resetAll() {
+      loadedFilesContent = [];
+      allParsedDays = [];
+      filteredDays = [];
+
+      fileInput.value = '';
+
+      periodMode.value = 'all';
+      filterYear.innerHTML = '';
+      filterMonth.value = '';
+      filterDay.value = '';
+      rangeStart.value = '';
+      rangeEnd.value = '';
+      updateFilterVisibility();
+
+      filterBar.classList.add('hidden');
+      document.getElementById('summary').classList.add('hidden');
+
+      document.getElementById('tbody').innerHTML = `
+        <tr>
+          <td colspan="5" class="py-12 px-4 text-center text-slate-400">
+            Нажмите «Загрузить лог», перетащите файлы SigurAccessLog*.txt в любую область окна или выберите «Загрузить демо-лог»
+          </td>
+        </tr>
+      `;
+      showToast('Все данные и фильтры сброшены');
+    }
+
+    resetBtn.addEventListener('click', resetAll);
+
+    // Демо-данные для мгновенной проверки всех правил расчёта
+    demoBtn.addEventListener('click', () => {
+      const demoSigurLog = [
+        // 12 окт (Пн): приход в 07:42 (обрезается до 08:00), уход в 16:55 (8ч 25м чистого времени -> округляется до 8ч 30м)
+        'I 2026-10-12 07:42:10.110 BleIdentificationWorkerImpl: identification result=0 mac=E9:A1:A0:DB:1C:55',
+        'I 2026-10-12 16:55:40.800 BleIdentificationWorkerImpl: identification result=0 mac=C3:26:D8:44:78:FD',
+        // 13 окт (Вт): приход 08:00, отлучка 10:10..10:22 (12 мин <= 15 мин -> учитывается), уход 16:25 (7ч 55м -> округляется до 8ч 00м)
+        'I 2026-10-13 08:00:05.005 BleIdentificationWorkerImpl: identification result=0 mac=E9:A1:A0:DB:1C:55',
+        'I 2026-10-13 10:10:00.100 BleIdentificationWorkerImpl: identification result=0 mac=C3:26:D8:44:78:FD',
+        'I 2026-10-13 10:22:00.200 BleIdentificationWorkerImpl: identification result=0 mac=E9:A1:A0:DB:1C:55',
+        'I 2026-10-13 16:25:03.900 BleIdentificationWorkerImpl: identification result=0 mac=C3:26:D8:44:78:FD',
+        // 14 окт (Ср): приход 08:00, уход 16:14 (7ч 44м -> остаток 14м <= 15м -> округляется до 7ч 30м)
+        'I 2026-10-14 08:00:02.000 BleIdentificationWorkerImpl: identification result=0 mac=E9:A1:A0:DB:1C:55',
+        'I 2026-10-14 16:14:15.100 BleIdentificationWorkerImpl: identification result=0 mac=C3:26:D8:44:78:FD',
+        // 17 окт (Сб): субботняя смена с 08:00 до 14:00 (обед не вычитается -> ровно 6ч 00м)
+        'I 2026-10-17 08:00:12.000 BleIdentificationWorkerImpl: identification result=0 mac=E9:A1:A0:DB:1C:55',
+        'I 2026-10-17 14:00:08.500 BleIdentificationWorkerImpl: identification result=0 mac=C3:26:D8:44:78:FD',
+        // 19 окт (Пн, 2-я половина месяца): приход 08:00, выход по делам 11:00..11:40 (40 мин > 15 мин -> вычитается), возврат через NFC, уход 17:10 (8ч 00м)
+        'I 2026-10-19 08:00:00.100 BleIdentificationWorkerImpl: identification result=0 mac=E9:A1:A0:DB:1C:55',
+        'I 2026-10-19 11:00:00.500 BleIdentificationWorkerImpl: identification result=0 mac=C3:26:D8:44:78:FD',
+        'I 2026-10-19 11:40:00.000 AccessHostApduService: command APDU: 01010000',
+        'I 2026-10-19 17:10:22.300 BleIdentificationWorkerImpl: identification result=0 mac=C3:26:D8:44:78:FD'
+      ].join('\n');
+
+      loadedFilesContent = [
+        { name: 'SigurAccessLog0_demo.txt', text: demoSigurLog }
+      ];
+      processAll();
+      showToast('Загружен тестовый лог SigurAccessLog');
+    });
+
+    periodMode.addEventListener('change', () => {
+      updateFilterVisibility();
+      applyFilterAndRender();
+    });
+    [filterYear, filterMonth, filterDay, rangeStart, rangeEnd].forEach(el => {
+      el.addEventListener('change', applyFilterAndRender);
+    });
+
+    // Чтение загруженных файлов
+    async function handleFiles(files) {
+      if (!files.length) return;
+      for (const file of files) {
+        try {
+          const text = await file.text();
+          const existingIdx = loadedFilesContent.findIndex(f => f.name === file.name);
+          if (existingIdx >= 0) {
+            loadedFilesContent[existingIdx] = { name: file.name, text };
+          } else {
+            loadedFilesContent.push({ name: file.name, text });
+          }
+        } catch (err) {
+          showToast(`Ошибка чтения файла ${file.name}`);
+        }
+      }
+      processAll();
+      showToast(`Загружено файлов: ${loadedFilesContent.length}`);
+    }
+
+    // Парсинг временной метки формата Sigur Access (Android и iOS)
+    function parseTimestamp(line) {
+      const m = line.match(/^[A-Z]+\s+(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})/);
+      if (m) {
+        return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
+      }
+      return null;
+    }
+
+    // Разбиение текста файла на логические записи (учитывает склеенные строки в iOS-логах без переноса строки)
+    function splitLogEntries(text) {
+      const normalized = text.replace(
+        /([^\r\n])([VIDWE]\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}\.\d{3}\s+(?:\/|[A-Za-z0-9_.$]+:))/g,
+        '$1\n$2'
+      );
+      return normalized.split(/\r?\n/);
+    }
+
+    // Расчёт пересечения произвольного интервала [startMs, endMs] с обедом [13:00, 13:30]
+    function getLunchOverlapMs(startDt, endDt) {
+      if (!startDt || !endDt || endDt <= startDt) return 0;
+      const lunchStart = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate(), 13, 0, 0).getTime();
+      const lunchEnd = new Date(startDt.getFullYear(), startDt.getMonth(), startDt.getDate(), 13, 30, 0).getTime();
+      const overlapStart = Math.max(startDt.getTime(), lunchStart);
+      const overlapEnd = Math.min(endDt.getTime(), lunchEnd);
+      return Math.max(0, overlapEnd - overlapStart);
+    }
+
+    // Округление времени до 30 минут по правилу 15 минут (> 15 мин -> вверх до получаса, <= 15 мин -> вниз)
+    function roundToHalfHourMs(ms) {
+      if (ms <= 0) return 0;
+      const totalMinutes = Math.round(ms / 60000);
+      const halfHours = Math.floor(totalMinutes / 30);
+      const remainderMinutes = totalMinutes % 30;
+      const roundedMinutes = remainderMinutes > 15
+        ? (halfHours + 1) * 30
+        : halfHours * 30;
+      return roundedMinutes * 60000;
+    }
+
+    // Основной алгоритм разбора логов (поддерживает форматы Android и iOS)
+    function processAll() {
+      if (!loadedFilesContent.length) return;
+
+      const rawEvents = [];
+
+      for (const file of loadedFilesContent) {
+        const lines = splitLogEntries(file.text);
+
+        // Состояние для парсинга Android-логов
+        let lastBleMac = null;
+        let lastBleTime = 0;
+
+        // Состояние для парсинга iOS-логов (CoreBluetooth)
+        let lastIosSn = null;
+        let lastIosSnTime = 0;
+        const iosUuidToSn = new Map();
+        const iosActiveSessions = new Map();
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const dt = parseTimestamp(line);
+          if (!dt) continue;
+          const ts = dt.getTime();
+
+          // --- 1. Парсинг событий Android (SigurAccessLog*.txt) ---
+          const macMatch = line.match(/([0-9A-F]{2}(?::[0-9A-F]{2}){5})/i);
+          if (macMatch && (line.includes('Connection') || line.includes('bluetoothDevice') || line.includes('BleIdentificationWorkerImpl'))) {
+            lastBleMac = macMatch[1].toUpperCase();
+            lastBleTime = ts;
+          }
+
+          if (line.includes('identification result=0') || line.includes('on identification result: 0')) {
+            const mac = macMatch ? macMatch[1].toUpperCase() : (ts - lastBleTime < 10000 ? lastBleMac : null);
+            let dir = 'UNKNOWN';
+            if (mac === ENTRY_MAC) dir = 'IN';
+            else if (mac === EXIT_MAC) dir = 'OUT';
+            rawEvents.push({ dt, ts, dir, type: 'BLE', mac });
+          }
+
+          if (line.includes('command APDU: 0101')) {
+            rawEvents.push({ dt, ts, dir: 'UNKNOWN', type: 'NFC', mac: 'NFC' });
+          }
+
+          // --- 2. Парсинг событий iPhone / iOS (Log.txt) ---
+          // Обнаружение серийного номера считывателя (Reader SN: 150c2cec / 150c181b и др.)
+          const snMatch = line.match(/Reader SN:\s*([0-9a-fA-F]+)/i);
+          if (snMatch) {
+            lastIosSn = snMatch[1].toUpperCase();
+            lastIosSnTime = ts;
+          }
+
+          // Подключение к BLE-периферии считывателя: centralManager(_:didConnect:) ... did connect to <UUID>
+          const connectMatch = line.match(/did connect to\s+([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12})/i);
+          if (connectMatch) {
+            const uuid = connectMatch[1].toUpperCase();
+            if (lastIosSn && (ts - lastIosSnTime) < 15000) {
+              iosUuidToSn.set(uuid, lastIosSn);
+            }
+            iosActiveSessions.set(uuid, {
+              connectTs: ts,
+              hasDataExchange: false,
+              sn: iosUuidToSn.get(uuid) || null
+            });
+          }
+
+          // Обмен данными идентификации с характеристикой D0270001-...
+          const updateMatch = line.match(/peripheral\s+([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12})\s+did update value for D0270001/i);
+          if (updateMatch) {
+            const uuid = updateMatch[1].toUpperCase();
+            const session = iosActiveSessions.get(uuid);
+            if (session) {
+              session.hasDataExchange = true;
+            }
+          }
+
+          // Завершение сеанса BLE-идентификации на iOS (штатный разрыв соединения после обмена ключами)
+          const disconnectMatch = line.match(/did disconnect\s+([0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}),\s*error nil/i);
+          if (disconnectMatch) {
+            const uuid = disconnectMatch[1].toUpperCase();
+            const session = iosActiveSessions.get(uuid);
+            if (session && session.hasDataExchange && (ts - session.connectTs) < 10000) {
+              const sn = session.sn || iosUuidToSn.get(uuid) || null;
+              let dir = 'UNKNOWN';
+              if (sn === ENTRY_SN || uuid === ENTRY_IOS_UUID) {
+                dir = 'IN';
+              } else if (sn === EXIT_SN || uuid === EXIT_IOS_UUID) {
+                dir = 'OUT';
+              }
+              rawEvents.push({ dt, ts, dir, type: 'BLE', mac: sn || uuid });
+            }
+            iosActiveSessions.delete(uuid);
+          }
+
+          // Apple Wallet / Access Pass (VAS / ECP) запрос идентификатора на iOS
+          if (line.includes('iOS-defined identifier=') && line.includes('used in base mode')) {
+            const sn = (lastIosSn && (ts - lastIosSnTime) < 5000) ? lastIosSn : null;
+            let dir = 'UNKNOWN';
+            if (sn === ENTRY_SN) dir = 'IN';
+            else if (sn === EXIT_SN) dir = 'OUT';
+            rawEvents.push({ dt, ts, dir, type: 'NFC', mac: sn || 'AppleWallet' });
+          }
+        }
+      }
+
+      // Сортируем по возрастанию времени и удаляем дубли в пределах 3 сек
+      // (например, одновременный BLE- и Apple Wallet-триггер при одном поднесении iPhone к турникету)
+      rawEvents.sort((a, b) => a.ts - b.ts);
+      const uniqueEvents = [];
+      for (const ev of rawEvents) {
+        const prev = uniqueEvents[uniqueEvents.length - 1];
+        if (prev && Math.abs(ev.ts - prev.ts) < 3000) {
+          // Если у нового события направление известно (IN/OUT), а у предыдущего было UNKNOWN — уточняем
+          if (prev.dir === 'UNKNOWN' && ev.dir !== 'UNKNOWN') {
+            prev.dir = ev.dir;
+            prev.mac = ev.mac;
+          }
+          continue;
+        }
+        uniqueEvents.push(ev);
+      }
+
+      // Группировка событий по календарным дням
+      const byDay = new Map();
+      for (const ev of uniqueEvents) {
+        const key = `${ev.dt.getFullYear()}-${pad(ev.dt.getMonth() + 1)}-${pad(ev.dt.getDate())}`;
+        if (!byDay.has(key)) byDay.set(key, []);
+        byDay.get(key).push(ev);
+      }
+
+      const daysResult = [];
+      for (const [dateKey, events] of byDay.entries()) {
+        const [y, m, d] = dateKey.split('-').map(Number);
+        const dayOfWeek = new Date(y, m - 1, d).getDay();
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+        // Обед вычитается всегда в будние дни (Пн–Пт); в субботу и воскресенье обеда нет
+        const applyLunchForDay = !isWeekend;
+        const workStartBoundary = new Date(y, m - 1, d, 8, 0, 0);
+
+        // 1. Фильтрация "дребезга" турникета (< 2 минут)
+        const cleaned = [];
+        for (const ev of events) {
+          const prev = cleaned[cleaned.length - 1];
+          if (prev && (ev.ts - prev.ts) < DEBOUNCE_MS) {
+            const isInside = cleaned.length % 2 === 1;
+            if ((isInside && ev.dir === 'IN') || (!isInside && ev.dir === 'OUT')) {
+              cleaned[cleaned.length - 1] = ev;
+            }
+            continue;
+          }
+          cleaned.push(ev);
+        }
+
+        // 2. Первичное формирование пар Вход -> Выход (для отображения реального времени в таблице)
+        const rawSessions = [];
+        let currentIn = null;
+
+        for (const ev of cleaned) {
+          if (!currentIn) {
+            if (ev.dir === 'OUT') {
+              rawSessions.push({ in: null, out: ev.dt, inType: null, outType: ev.type });
+            } else {
+              currentIn = ev;
+            }
+          } else {
+            if (ev.dir === 'IN') {
+              rawSessions.push({ in: currentIn.dt, out: null, inType: currentIn.type, outType: null });
+              currentIn = ev;
+            } else {
+              rawSessions.push({ in: currentIn.dt, out: ev.dt, inType: currentIn.type, outType: ev.type });
+              currentIn = null;
+            }
+          }
+        }
+        if (currentIn) {
+          rawSessions.push({ in: currentIn.dt, out: null, inType: currentIn.type, outType: null });
+        }
+
+        // 3. Обрезка прихода/присутствия до 08:00 по умолчанию (время после 16:30 сохраняется полностью)
+        let clippedBeforeEightMs = 0;
+        const normalizedSessions = rawSessions.map(s => {
+          if (!s.in || !s.out || s.out <= s.in) {
+            return { ...s };
+          }
+          let effIn = s.in;
+          let effOut = s.out;
+
+          if (effOut <= workStartBoundary) {
+            // Весь интервал был до 08:00
+            clippedBeforeEightMs += (effOut - effIn);
+            effIn = workStartBoundary;
+            effOut = workStartBoundary;
+          } else if (effIn < workStartBoundary) {
+            clippedBeforeEightMs += (workStartBoundary - effIn);
+            effIn = workStartBoundary;
+          }
+          return { ...s, in: effIn, out: effOut };
+        });
+
+        // 4. Склейка сессий при коротких отлучках:
+        //    В будни из длительности отсутствия (prev.out .. s.in) сначала вычитается обед (13:00–13:30).
+        //    В выходные (Сб, Вс) обеда нет, поэтому проверяется полное время отлучки.
+        //    Если оставшееся отсутствие <= 15 мин, оно засчитывается как рабочее время.
+        const effectiveSessions = [];
+        let shortBreaksCount = 0;
+
+        for (const s of normalizedSessions) {
+          const prev = effectiveSessions[effectiveSessions.length - 1];
+          if (prev && prev.in && prev.out && prev.out > prev.in && s.in && s.out && s.out > s.in) {
+            const rawGapMs = s.in.getTime() - prev.out.getTime();
+            if (rawGapMs >= 0) {
+              const lunchInGapMs = applyLunchForDay ? getLunchOverlapMs(prev.out, s.in) : 0;
+              const nonLunchGapMs = Math.max(0, rawGapMs - lunchInGapMs);
+
+              if (nonLunchGapMs <= SHORT_GAP_MS) {
+                // Короткая отлучка <= 15 мин: объединяем интервалы
+                prev.out = s.out;
+                prev.outType = s.outType;
+                if (nonLunchGapMs > 0) {
+                  shortBreaksCount++;
+                }
+                continue;
+              }
+            }
+          }
+          effectiveSessions.push({ ...s });
+        }
+
+        // 5. Подсчёт фактического и округлённого времени с учётом обеда (только для будней)
+        let rawWorkMs = 0;
+        let lunchDeductedMs = 0;
+
+        for (const s of effectiveSessions) {
+          if (s.in && s.out && s.out > s.in) {
+            let dur = s.out - s.in;
+            if (applyLunchForDay) {
+              const overlap = getLunchOverlapMs(s.in, s.out);
+              dur -= overlap;
+              lunchDeductedMs += overlap;
+            }
+            rawWorkMs += Math.max(0, dur);
+          }
+        }
+
+        const totalMs = roundToHalfHourMs(rawWorkMs);
+
+        daysResult.push({
+          dateKey,
+          year: String(y),
+          monthKey: `${y}-${pad(m)}`,
+          dayNum: d,
+          dateDisplay: `${pad(d)}.${pad(m)}.${y}`,
+          dayName: DAYS_RU[dayOfWeek],
+          isWeekend,
+          rawSessions,
+          effectiveSessions,
+          rawWorkMs,
+          totalMs,
+          lunchDeductedMs,
+          clippedBeforeEightMs,
+          shortBreaksCount
+        });
+      }
+
+      allParsedDays = daysResult;
+      initFilterDefaults();
+      applyFilterAndRender();
+    }
+
+    // Инициализация значений фильтров периода по загруженным данным
+    function initFilterDefaults() {
+      if (!allParsedDays.length) {
+        filterBar.classList.add('hidden');
+        return;
+      }
+      filterBar.classList.remove('hidden');
+
+      const years = [...new Set(allParsedDays.map(d => d.year))].sort().reverse();
+      const prevYear = filterYear.value;
+      filterYear.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      if (years.includes(prevYear)) {
+        filterYear.value = prevYear;
+      }
+
+      const firstDay = allParsedDays[0].dateKey;
+      const lastDay = allParsedDays[allParsedDays.length - 1].dateKey;
+
+      if (!filterMonth.value) filterMonth.value = lastDay.slice(0, 7);
+      if (!filterDay.value) filterDay.value = lastDay;
+      if (!rangeStart.value) rangeStart.value = firstDay;
+      if (!rangeEnd.value) rangeEnd.value = lastDay;
+
+      updateFilterVisibility();
+    }
+
+    function updateFilterVisibility() {
+      const mode = periodMode.value;
+      const needsMonth = mode === 'month' || mode === 'half1' || mode === 'half2';
+      filterYear.classList.toggle('hidden', mode !== 'year');
+      filterMonth.classList.toggle('hidden', !needsMonth);
+      filterDay.classList.toggle('hidden', mode !== 'day');
+      filterRange.classList.toggle('hidden', mode !== 'range');
+    }
+
+    function applyFilterAndRender() {
+      const mode = periodMode.value;
+      filteredDays = allParsedDays.filter(d => {
+        if (mode === 'all') return true;
+        if (mode === 'year') return d.year === filterYear.value;
+        if (mode === 'month') return d.monthKey === filterMonth.value;
+        if (mode === 'half1') return d.monthKey === filterMonth.value && d.dayNum >= 1 && d.dayNum <= 15;
+        if (mode === 'half2') return d.monthKey === filterMonth.value && d.dayNum >= 16 && d.dayNum <= 31;
+        if (mode === 'day') return d.dateKey === filterDay.value;
+        if (mode === 'range') {
+          const s = rangeStart.value || '0000-01-01';
+          const e = rangeEnd.value || '9999-12-31';
+          return d.dateKey >= s && d.dateKey <= e;
+        }
+        return true;
+      });
+
+      renderTable(filteredDays);
+    }
+
+    // Отрисовка сводки и таблицы
+    function renderTable(days) {
+      const tbody = document.getElementById('tbody');
+      const summary = document.getElementById('summary');
+
+      if (!days.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-10 px-4 text-center text-slate-400">За выбранный период событий прохода не найдено</td></tr>';
+        summary.classList.add('hidden');
+        return;
+      }
+
+      let totalAllMs = 0;
+      let validDays = 0;
+      let validWeekdays = 0;
+
+      tbody.innerHTML = days.map(day => {
+        if (day.totalMs > 0) {
+          totalAllMs += day.totalMs;
+          validDays++;
+          if (!day.isWeekend) {
+            validWeekdays++;
+          }
+        }
+
+        // Отображаем все зафиксированные входы и выходы за день с пометкой NFC и раннего прихода
+        const insHtml = day.rawSessions.map(s => {
+          if (!s.in) return `<span class="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">—</span>`;
+          const nfcTag = s.inType === 'NFC' ? ' <span class="text-[10px] opacity-75">NFC</span>' : '';
+          const earlyTag = s.in.getHours() < 8
+            ? ' <span class="text-[10px] opacity-75" title="Учитывается с 08:00">(→08:00)</span>'
+            : '';
+          return `<span class="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-emerald-100 text-emerald-800">${fmtTime(s.in)}${nfcTag}${earlyTag}</span>`;
+        }).join('');
+
+        const outsHtml = day.rawSessions.map(s => {
+          if (!s.out) return `<span class="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">нет выхода</span>`;
+          const nfcTag = s.outType === 'NFC' ? ' <span class="text-[10px] opacity-75">NFC</span>' : '';
+          return `<span class="inline-block px-2 py-0.5 rounded text-xs font-semibold bg-rose-100 text-rose-800">${fmtTime(s.out)}${nfcTag}</span>`;
+        }).join('');
+
+        // Пояснения по расчёту (факт, обрезка до 08:00, обед, короткие отлучки)
+        const notes = [];
+        if (day.rawWorkMs > 0) {
+          notes.push(`факт: ${fmtDuration(day.rawWorkMs)}`);
+        }
+        if (day.clippedBeforeEightMs > 0) {
+          notes.push(`до 08:00: -${Math.round(day.clippedBeforeEightMs / 60000)}м`);
+        }
+        if (day.lunchDeductedMs > 0) {
+          notes.push(`обед: -${Math.round(day.lunchDeductedMs / 60000)}м`);
+        }
+        if (day.shortBreaksCount > 0) {
+          notes.push(`отлучки ≤15м (${day.shortBreaksCount}): учтены`);
+        }
+
+        const notesHtml = notes.length
+          ? `<div class="text-xs text-slate-500 mt-0.5">${notes.join(' • ')}</div>`
+          : '';
+
+        const hasCompleteSession = day.rawSessions.some(s => s.in && s.out && s.out > s.in);
+        const durationText = hasCompleteSession
+          ? `<div class="font-bold text-slate-900">${fmtDuration(day.totalMs)} <span class="font-normal text-xs text-slate-500">(${(day.totalMs / 3600000).toFixed(2)} ч)</span></div>${notesHtml}`
+          : '<span class="text-slate-400">—</span>';
+
+        return `
+          <tr class="${day.isWeekend ? 'bg-amber-50/70' : 'hover:bg-slate-50/80'} transition-colors">
+            <td class="py-3 px-4 font-semibold text-slate-900 whitespace-nowrap">${day.dateDisplay}</td>
+            <td class="py-3 px-4 text-slate-600">${day.dayName}</td>
+            <td class="py-3 px-4"><div class="flex flex-col items-start gap-1">${insHtml}</div></td>
+            <td class="py-3 px-4"><div class="flex flex-col items-start gap-1">${outsHtml}</div></td>
+            <td class="py-3 px-4">${durationText}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('sumDays').textContent = days.length;
+      document.getElementById('sumHours').textContent = fmtDuration(totalAllMs);
+      document.getElementById('avgHours').textContent = validDays ? fmtDuration(totalAllMs / validDays) : '0ч 00м';
+
+      // Расчёт баланса относительно 8-часового рабочего дня только по будням (выходные идут целиком в плюс)
+      const standardMs = validWeekdays * 8 * 3600000;
+      const diffMs = totalAllMs - standardMs;
+      const balanceEl = document.getElementById('overtimeBalance');
+      if (validDays === 0 || diffMs === 0) {
+        balanceEl.textContent = '0ч 00м';
+        balanceEl.className = 'text-2xl font-bold text-slate-900 mt-1';
+      } else if (diffMs > 0) {
+        balanceEl.textContent = `+${fmtDuration(diffMs)}`;
+        balanceEl.className = 'text-2xl font-bold text-emerald-600 mt-1';
+      } else {
+        balanceEl.textContent = `-${fmtDuration(Math.abs(diffMs))}`;
+        balanceEl.className = 'text-2xl font-bold text-rose-600 mt-1';
+      }
+
+      summary.classList.remove('hidden');
+    }
+
+    // Вспомогательные функции форматирования
+    function pad(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function fmtTime(dt) {
+      return `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+    }
+
+    function fmtDuration(ms) {
+      const totalMin = Math.round(ms / 60000);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      return `${h}ч ${pad(m)}м`;
+    }
+  </script>
+</body>
+</html>
